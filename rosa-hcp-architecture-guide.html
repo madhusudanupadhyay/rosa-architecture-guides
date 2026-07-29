@@ -1,0 +1,1407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ROSA with Hosted Control Planes — Architecture Guide</title>
+<meta name="description" content="Complete architecture briefing on ROSA with Hosted Control Planes (ROSA HCP): product model, HyperShift foundation, STS/IAM/OIDC, and day-2 operations." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --teal:#0B3D4A;
+    --teal-2:#124a59;
+    --amber:#C47B2D;
+    --amber-2:#a6641f;
+    --cream:#F7F4EF;
+    --ink:#1A2332;
+    --paper:#FFFFFF;
+    --line:rgba(26,35,50,.12);
+    --line-strong:rgba(26,35,50,.22);
+    --teal-tint:rgba(11,61,74,.06);
+    --teal-tint-2:rgba(11,61,74,.1);
+    --amber-tint:rgba(196,123,45,.1);
+    --shadow:0 1px 2px rgba(26,35,50,.04), 0 8px 24px rgba(26,35,50,.06);
+    --radius:10px;
+    --maxw:1360px;
+    --toc-w:308px;
+  }
+
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:var(--cream);
+    color:var(--ink);
+    font-family:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    font-size:16px;
+    line-height:1.65;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,h4{
+    font-family:"Source Serif 4",Georgia,serif;
+    color:var(--teal);
+    line-height:1.2;
+    margin:0 0 .5em;
+    font-weight:600;
+  }
+  p{margin:0 0 1em}
+  ul,ol{margin:0 0 1em; padding-left:1.35em}
+  li{margin:.3em 0}
+  a{color:var(--teal-2); text-decoration-color:rgba(11,61,74,.35)}
+  a:hover{color:var(--amber-2)}
+  code, .mono{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+    font-size:.86em;
+    background:var(--teal-tint);
+    border:1px solid var(--line);
+    border-radius:5px;
+    padding:.1em .42em;
+    color:var(--teal);
+    white-space:nowrap;
+  }
+  pre code{white-space:pre; display:block; padding:.9em 1em; overflow-x:auto; line-height:1.55}
+  strong{color:var(--ink); font-weight:600}
+  hr{border:none; border-top:1px solid var(--line); margin:2.2em 0}
+
+  /* ============ Skip link ============ */
+  .skip-link{
+    position:absolute; left:-999px; top:0; background:var(--teal); color:#fff;
+    padding:.6em 1em; z-index:200; border-radius:0 0 8px 0;
+  }
+  .skip-link:focus{left:0}
+
+  /* ============ Top bar ============ */
+  .topbar{
+    background:var(--teal);
+    color:var(--cream);
+    padding:0;
+    position:relative;
+    overflow:hidden;
+  }
+  .topbar::before{
+    content:"";
+    position:absolute; inset:0;
+    background:
+      radial-gradient(600px 300px at 85% -10%, rgba(196,123,45,.28), transparent 60%),
+      radial-gradient(500px 260px at 10% 120%, rgba(196,123,45,.14), transparent 60%);
+    pointer-events:none;
+  }
+  .topbar-inner{
+    max-width:var(--maxw); margin:0 auto; padding:2.6em 2.4em 2.2em;
+    position:relative; z-index:1;
+  }
+  .eyebrow{
+    display:inline-flex; align-items:center; gap:.5em;
+    font-family:"IBM Plex Sans"; font-weight:600; font-size:.72rem;
+    letter-spacing:.14em; text-transform:uppercase;
+    color:#F2C48A;
+    margin-bottom:.9em;
+  }
+  .eyebrow .dot{width:6px;height:6px;border-radius:50%;background:var(--amber)}
+  .topbar h1{
+    color:#fff; font-size:clamp(1.9rem,3.4vw,2.7rem); max-width:24ch; margin-bottom:.4em;
+  }
+  .topbar .lede{
+    color:rgba(247,244,239,.82); max-width:62ch; font-size:1.06rem; margin-bottom:0;
+  }
+  .topbar .meta-row{
+    display:flex; flex-wrap:wrap; gap:.6em; margin-top:1.4em;
+  }
+  .meta-chip{
+    font-size:.76rem; font-weight:600; letter-spacing:.02em;
+    background:rgba(247,244,239,.1); border:1px solid rgba(247,244,239,.22);
+    color:#EFE7DA; padding:.4em .8em; border-radius:100px;
+  }
+  .meta-chip b{color:#fff; font-weight:700}
+
+  /* ============ Layout shell ============ */
+  .shell{
+    max-width:var(--maxw); margin:0 auto;
+    display:grid; grid-template-columns:var(--toc-w) 1fr;
+    align-items:start;
+  }
+
+  /* ============ TOC ============ */
+  .toc-wrap{
+    position:sticky; top:0; align-self:start;
+    height:100vh; overflow-y:auto;
+    padding:1.6em 1.1em 3em 2.4em;
+    border-right:1px solid var(--line);
+    scrollbar-width:thin;
+  }
+  .toc-wrap::-webkit-scrollbar{width:8px}
+  .toc-wrap::-webkit-scrollbar-thumb{background:var(--line-strong); border-radius:8px}
+  .toc-brand{
+    display:flex; align-items:center; gap:.6em; margin-bottom:1.2em;
+    font-family:"Source Serif 4"; font-weight:700; color:var(--teal); font-size:1.02rem;
+  }
+  .toc-brand .sq{
+    width:22px;height:22px;border-radius:5px;background:var(--teal);
+    display:flex;align-items:center;justify-content:center; flex:none;
+  }
+  .toc-brand .sq svg{width:13px;height:13px}
+  nav.toc{font-size:.87rem}
+  nav.toc .toc-h{
+    font-weight:700; text-transform:uppercase; letter-spacing:.08em; font-size:.68rem;
+    color:var(--amber-2); margin:1.3em 0 .4em; padding-left:.1em;
+  }
+  nav.toc ul{list-style:none; margin:0; padding:0}
+  nav.toc li{margin:0}
+  nav.toc a{
+    display:block; padding:.36em .6em; border-radius:6px; color:var(--ink);
+    text-decoration:none; border-left:2px solid transparent;
+  }
+  nav.toc a:hover{background:var(--teal-tint); color:var(--teal)}
+  nav.toc a.active{
+    background:var(--teal-tint-2); color:var(--teal); font-weight:600;
+    border-left:2px solid var(--amber);
+  }
+  nav.toc ul.sub{padding-left:1em; margin-top:.1em}
+  nav.toc ul.sub a{font-size:.93em; color:#4a5568; padding:.28em .6em}
+  nav.toc ul.sub a.active{color:var(--teal)}
+
+  .toc-toggle{display:none}
+
+  /* ============ Main content ============ */
+  main{padding:2.6em 3em 6em; min-width:0}
+  section.doc-section{
+    margin-bottom:3.4em;
+    padding-top:.4em;
+  }
+  section.doc-section > .section-kicker{
+    font-size:.72rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase;
+    color:var(--amber-2); margin-bottom:.5em;
+  }
+  section.doc-section h2{font-size:1.7rem; margin-bottom:.3em}
+  section.doc-section h3{font-size:1.22rem; margin-top:1.6em; color:var(--teal)}
+  section.doc-section h4{font-size:1rem; color:var(--ink); text-transform:uppercase; letter-spacing:.04em; font-size:.86rem}
+  .section-divider{height:1px; background:linear-gradient(90deg, var(--line-strong), transparent); margin:0 0 1.6em}
+
+  /* one-sentence callout */
+  .one-sentence{
+    display:flex; gap:.9em; align-items:flex-start;
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-left:4px solid var(--amber);
+    border-radius:var(--radius);
+    padding:.95em 1.2em;
+    margin:0 0 1.4em;
+    box-shadow:var(--shadow);
+  }
+  .one-sentence .tag{
+    flex:none; font-family:"IBM Plex Sans"; font-weight:700; font-size:.68rem;
+    letter-spacing:.1em; text-transform:uppercase; color:#fff;
+    background:var(--amber); border-radius:5px; padding:.35em .55em;
+    margin-top:.1em;
+  }
+  .one-sentence p{margin:0; font-family:"Source Serif 4"; font-size:1.11rem; color:var(--teal); font-weight:500; line-height:1.45}
+
+  /* generic callouts */
+  .note, .warn, .tip{
+    border-radius:var(--radius); padding:.9em 1.2em; margin:1.2em 0;
+    border:1px solid var(--line); background:var(--paper); box-shadow:var(--shadow);
+  }
+  .note{border-left:4px solid var(--teal)}
+  .warn{border-left:4px solid #A6444B}
+  .tip{border-left:4px solid var(--amber)}
+  .note p:last-child, .warn p:last-child, .tip p:last-child{margin-bottom:0}
+  .note-label{font-weight:700; font-size:.74rem; letter-spacing:.08em; text-transform:uppercase; display:block; margin-bottom:.35em}
+  .note .note-label{color:var(--teal)}
+  .warn .note-label{color:#A6444B}
+  .tip .note-label{color:var(--amber-2)}
+
+  /* SSME details */
+  details.ssme{
+    margin:1.3em 0; border:1px dashed var(--line-strong); border-radius:var(--radius);
+    background:linear-gradient(180deg, rgba(11,61,74,.035), transparent 60%);
+    padding:0; overflow:hidden;
+  }
+  details.ssme summary{
+    cursor:pointer; list-style:none; padding:.85em 1.2em;
+    display:flex; align-items:center; gap:.6em; font-weight:700; color:var(--teal);
+    font-size:.92rem; user-select:none;
+  }
+  details.ssme summary::-webkit-details-marker{display:none}
+  details.ssme summary::before{
+    content:"▸"; color:var(--amber); font-size:.85em; transition:transform .15s ease;
+    flex:none;
+  }
+  details.ssme[open] summary::before{transform:rotate(90deg)}
+  details.ssme summary .badge-ssme{
+    font-size:.62rem; letter-spacing:.1em; text-transform:uppercase; font-weight:700;
+    background:var(--teal); color:#fff; padding:.25em .55em; border-radius:100px;
+  }
+  details.ssme .ssme-body{padding:0 1.2em 1.1em 2.2em; font-size:.95rem}
+  details.ssme .ssme-body > *:first-child{margin-top:0}
+
+  /* cards / grids */
+  .grid{display:grid; gap:1em; margin:1.2em 0}
+  .grid-2{grid-template-columns:repeat(2,1fr)}
+  .grid-3{grid-template-columns:repeat(3,1fr)}
+  .grid-4{grid-template-columns:repeat(4,1fr)}
+  .card{
+    background:var(--paper); border:1px solid var(--line); border-radius:var(--radius);
+    padding:1.1em 1.2em; box-shadow:var(--shadow);
+  }
+  .card h4{margin:0 0 .4em; color:var(--teal); font-size:.95rem; letter-spacing:0; text-transform:none; font-family:"Source Serif 4"; font-weight:700}
+  .card p:last-child{margin-bottom:0}
+  .card .stat{font-family:"Source Serif 4"; font-weight:700; font-size:1.7rem; color:var(--amber-2); display:block; line-height:1.1; margin-bottom:.15em}
+
+  /* tables */
+  .table-wrap{overflow-x:auto; margin:1.2em 0; border-radius:var(--radius); border:1px solid var(--line); box-shadow:var(--shadow)}
+  table{width:100%; border-collapse:collapse; background:var(--paper); font-size:.92rem}
+  table caption{text-align:left; padding:.7em 1em; font-weight:700; background:var(--teal); color:#fff; font-family:"IBM Plex Sans"; font-size:.82rem; letter-spacing:.04em}
+  thead th{
+    background:var(--teal); color:#fff; text-align:left; font-weight:600;
+    padding:.7em .9em; font-size:.82rem; letter-spacing:.02em; white-space:nowrap;
+  }
+  tbody td, tbody th{padding:.65em .9em; border-bottom:1px solid var(--line); vertical-align:top}
+  tbody th{text-align:left; font-weight:600; color:var(--teal); white-space:nowrap}
+  tbody tr:nth-child(even){background:rgba(11,61,74,.025)}
+  tbody tr:last-child td, tbody tr:last-child th{border-bottom:none}
+  td .mono{white-space:normal}
+
+  .pill{
+    display:inline-block; font-size:.72rem; font-weight:700; padding:.18em .6em;
+    border-radius:100px; letter-spacing:.02em;
+  }
+  .pill.classic{background:rgba(11,61,74,.1); color:var(--teal)}
+  .pill.hcp{background:var(--amber-tint); color:var(--amber-2)}
+  .pill.ok{background:rgba(46,125,90,.12); color:#2e7d5a}
+  .pill.no{background:rgba(166,68,75,.12); color:#A6444B}
+
+  /* diagrams */
+  .diagram{
+    background:var(--paper); border:1px solid var(--line); border-radius:var(--radius);
+    padding:1.2em 1.2em .6em; margin:1.3em 0; box-shadow:var(--shadow);
+  }
+  .diagram svg{width:100%; height:auto; display:block}
+  .diagram figcaption{
+    font-size:.82rem; color:#54637a; text-align:center; margin-top:.6em; padding:.4em 0 .2em;
+    border-top:1px solid var(--line);
+  }
+  .diagram figcaption b{color:var(--teal)}
+
+  /* legend */
+  .legend{display:flex; flex-wrap:wrap; gap:1em; font-size:.78rem; color:#54637a; margin:.5em 0 0}
+  .legend span{display:inline-flex; align-items:center; gap:.4em}
+  .legend i{width:12px; height:12px; border-radius:3px; display:inline-block}
+
+  /* steps */
+  .steps{list-style:none; margin:1.2em 0; padding:0; counter-reset:step}
+  .steps li{
+    counter-increment:step; position:relative; padding:.2em 0 .9em 2.5em; margin:0;
+    border-left:2px solid var(--line); margin-left:.9em;
+  }
+  .steps li:last-child{border-left:2px solid transparent; padding-bottom:0}
+  .steps li::before{
+    content:counter(step); position:absolute; left:-1.1em; top:0;
+    width:1.8em; height:1.8em; border-radius:50%; background:var(--teal); color:#fff;
+    display:flex; align-items:center; justify-content:center; font-weight:700; font-size:.82rem;
+    font-family:"Source Serif 4";
+  }
+  .steps li strong{display:block; color:var(--teal); margin-bottom:.15em}
+
+  /* glossary */
+  dl.glossary{margin:1.2em 0}
+  dl.glossary > div{
+    display:grid; grid-template-columns:220px 1fr; gap:1em; padding:.75em 0;
+    border-bottom:1px solid var(--line);
+  }
+  dl.glossary dt{font-weight:700; color:var(--teal); font-family:"Source Serif 4"}
+  dl.glossary dd{margin:0; color:var(--ink)}
+
+  /* sources */
+  .sources{list-style:none; padding:0; margin:1.2em 0}
+  .sources li{
+    padding:.8em 1em; border:1px solid var(--line); border-radius:var(--radius);
+    margin-bottom:.6em; background:var(--paper); box-shadow:var(--shadow);
+  }
+  .sources .src-title{font-weight:700; color:var(--teal); display:block; margin-bottom:.15em}
+  .sources .src-meta{font-size:.8rem; color:#6b7686}
+
+  /* footer */
+  footer{
+    background:var(--teal); color:rgba(247,244,239,.75);
+    padding:2.2em 3em; font-size:.85rem;
+  }
+  footer .footer-inner{max-width:calc(var(--maxw) - var(--toc-w)); margin-left:var(--toc-w)}
+  footer a{color:#F2C48A}
+  footer strong{color:#fff}
+
+  /* back to top */
+  .totop{
+    display:inline-flex; align-items:center; gap:.4em; font-size:.82rem; font-weight:600;
+    color:var(--teal-2); text-decoration:none; margin-top:2em;
+  }
+
+  /* mobile */
+  @media (max-width:980px){
+    .shell{grid-template-columns:1fr}
+    .toc-wrap{
+      position:relative; height:auto; border-right:none; border-bottom:1px solid var(--line);
+      padding:1em 1.4em;
+    }
+    .toc-toggle{
+      display:flex; align-items:center; gap:.5em; width:100%;
+      background:var(--paper); border:1px solid var(--line-strong); border-radius:8px;
+      padding:.7em 1em; font-weight:700; color:var(--teal); font-family:"IBM Plex Sans";
+      cursor:pointer;
+    }
+    nav.toc{display:none; margin-top:1em}
+    .toc-wrap.open nav.toc{display:block}
+    main{padding:2em 1.4em 4em}
+    .topbar-inner{padding:2em 1.4em}
+    .grid-2, .grid-3, .grid-4{grid-template-columns:1fr}
+    dl.glossary > div{grid-template-columns:1fr; gap:.2em}
+    footer .footer-inner{margin-left:0}
+  }
+
+  @media print{
+    .toc-wrap, .totop{display:none}
+    .shell{grid-template-columns:1fr}
+    a{color:var(--ink) !important}
+  }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main-content">Skip to content</a>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <span class="eyebrow"><span class="dot"></span>Internal architecture briefing</span>
+    <h1>ROSA with Hosted Control Planes</h1>
+    <p class="lede">A complete architecture guide to today's ROSA HCP product — from what a customer buys, through the HyperShift technology underneath, to the STS/IAM model and day-2 operations. Written for Red Hat engineers from first exposure through SSME depth.</p>
+    <div class="meta-row">
+      <span class="meta-chip">Scope: <b>Current ROSA HCP</b> (not HyperFleet)</span>
+      <span class="meta-chip">Audience: <b>Novice → SSME</b></span>
+      <span class="meta-chip">Format: <b>Reference guide</b></span>
+    </div>
+  </div>
+</header>
+
+<div class="shell">
+  <div class="toc-wrap" id="tocWrap">
+    <button class="toc-toggle" id="tocToggle" aria-expanded="false" aria-controls="tocNav">
+      ☰ Contents
+    </button>
+    <div class="toc-brand">
+      <span class="sq"><svg viewBox="0 0 24 24" fill="none"><path d="M4 12h16M4 6h16M4 18h10" stroke="#F7F4EF" stroke-width="2.2" stroke-linecap="round"/></svg></span>
+      ROSA&nbsp;HCP Guide
+    </div>
+    <nav class="toc" id="tocNav" aria-label="Table of contents">
+      <div class="toc-h">Product basics</div>
+      <ul>
+        <li><a href="#overview">What is ROSA</a></li>
+        <li><a href="#classic-vs-hcp">Classic vs. HCP</a></li>
+        <li><a href="#key-features">Key features</a></li>
+      </ul>
+
+      <div class="toc-h">Architecture</div>
+      <ul>
+        <li><a href="#architecture">Customer-visible architecture</a>
+          <ul class="sub">
+            <li><a href="#cp-placement">Control plane placement</a></li>
+            <li><a href="#networking-access">Networking &amp; access</a></li>
+            <li><a href="#platform-components">Platform components</a></li>
+          </ul>
+        </li>
+      </ul>
+
+      <div class="toc-h">HyperShift foundation</div>
+      <ul>
+        <li><a href="#hypershift">Why HyperShift exists</a>
+          <ul class="sub">
+            <li><a href="#personas">Personas</a></li>
+            <li><a href="#key-objects">Key objects</a></li>
+            <li><a href="#operators">Operators</a></li>
+            <li><a href="#konnectivity">Konnectivity tunnel</a></li>
+            <li><a href="#node-lifecycle">CAPI &amp; node lifecycle</a></li>
+            <li><a href="#creation-sequence">Cluster creation sequence</a></li>
+            <li><a href="#invariants">Architectural invariants</a></li>
+            <li><a href="#platforms">Platforms</a></li>
+          </ul>
+        </li>
+      </ul>
+
+      <div class="toc-h">STS, IAM &amp; OIDC</div>
+      <ul>
+        <li><a href="#sts-iam">Identity &amp; access model</a>
+          <ul class="sub">
+            <li><a href="#sts-fundamentals">STS fundamentals</a></li>
+            <li><a href="#account-roles">Account-wide roles</a></li>
+            <li><a href="#managed-policies">AWS-managed policies</a></li>
+            <li><a href="#operator-roles">Operator roles &amp; OIDC</a></li>
+            <li><a href="#ocm-roles">ocm-role &amp; user-role</a></li>
+            <li><a href="#iam-workflow">Creation workflow</a></li>
+          </ul>
+        </li>
+      </ul>
+
+      <div class="toc-h">Operations</div>
+      <ul>
+        <li><a href="#day2">Day-2 operations</a></li>
+        <li><a href="#getting-started">How customers interact</a></li>
+      </ul>
+
+      <div class="toc-h">Context</div>
+      <ul>
+        <li><a href="#hyperfleet">Relationship to HyperFleet</a></li>
+        <li><a href="#glossary">Glossary</a></li>
+        <li><a href="#sources">Sources</a></li>
+      </ul>
+    </nav>
+  </div>
+
+  <main id="main-content">
+
+    <!-- ======================= OVERVIEW ======================= -->
+    <section class="doc-section" id="overview">
+      <div class="section-kicker">Product basics</div>
+      <h2>What is ROSA?</h2>
+      <div class="section-divider"></div>
+
+      <div class="one-sentence">
+        <span class="tag">1-sentence</span>
+        <p>Red Hat OpenShift Service on AWS (ROSA) is a fully managed OpenShift Container Platform service, jointly operated by Red Hat and AWS site reliability engineering, that customers provision and pay for directly through their AWS account.</p>
+      </div>
+
+      <p>ROSA is an OpenShift cluster that Red Hat runs <em>for</em> the customer, inside the customer's AWS footprint. The customer doesn't patch control planes, doesn't page for etcd, and doesn't manage the OpenShift upgrade lifecycle — Red Hat SRE does, jointly with AWS. What the customer keeps is their workloads, their worker nodes (for the HCP model), their VPC, and their AWS bill.</p>
+
+      <div class="grid grid-3">
+        <div class="card">
+          <h4>Jointly managed</h4>
+          <p>Red Hat SRE and AWS operate the service together. Red Hat owns the OpenShift control plane and lifecycle; AWS provides the underlying cloud infrastructure and co-supports the offering.</p>
+        </div>
+        <div class="card">
+          <h4>Billed through AWS</h4>
+          <p>ROSA is purchased as an AWS Marketplace subscription (on-demand or via committed spend) and appears on the customer's consolidated AWS bill — no separate Red Hat invoice for the base subscription.</p>
+        </div>
+        <div class="card">
+          <h4>Three ways in</h4>
+          <p>Customers create and manage clusters via the <code>rosa</code> CLI, OpenShift Cluster Manager (OCM) console, or the AWS console/ROSA service — all backed by the same OCM control-plane APIs.</p>
+        </div>
+      </div>
+
+      <p>Under the covers, ROSA today ships in two architectural flavors: <strong>ROSA Classic</strong>, where the OpenShift control plane runs on dedicated master instances inside the customer's own AWS account, and <strong>ROSA with Hosted Control Planes (ROSA HCP)</strong>, where the control plane runs as a set of pods inside Red&nbsp;Hat's AWS account, decoupled from the customer's worker nodes. This guide is about the second one — <strong>ROSA HCP</strong>, as it exists in production today.</p>
+
+      <div class="note">
+        <span class="note-label">Scope note</span>
+        <p>This guide describes <strong>today's</strong> ROSA HCP architecture — the product as SREs and customers operate it right now, built on the HyperShift project. It is deliberately separate from <strong>HyperFleet</strong>, the in-progress regional redesign of the infrastructure that <em>hosts</em> ROSA HCP. See <a href="#hyperfleet">Relationship to HyperFleet</a> for how the two connect.</p>
+      </div>
+    </section>
+
+    <!-- ======================= CLASSIC VS HCP ======================= -->
+    <section class="doc-section" id="classic-vs-hcp">
+      <div class="section-kicker">Product basics</div>
+      <h2>ROSA Classic vs. ROSA HCP</h2>
+      <div class="section-divider"></div>
+
+      <div class="one-sentence">
+        <span class="tag">1-sentence</span>
+        <p>ROSA HCP moves the control plane off dedicated master nodes and into Red Hat's account as hosted pods, which is what unlocks faster provisioning, cheaper minimum footprints, and independent control-plane/worker upgrades.</p>
+      </div>
+
+      <p>The two products look identical from the OpenShift console — same APIs, same operators, same <code>oc</code> experience. The difference is entirely in <strong>where the control plane lives</strong> and how it's packaged. That single architectural choice cascades into almost every row of the table below.</p>
+
+      <div class="table-wrap">
+        <table>
+          <caption>ROSA Classic vs. ROSA HCP — architecture comparison</caption>
+          <thead>
+            <tr><th>Dimension</th><th>ROSA Classic</th><th>ROSA HCP</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th>Control plane hosting</th>
+              <td>Runs on dedicated EC2 master instances inside the <strong>customer's</strong> AWS account and VPC.</td>
+              <td>Runs as pods on a <strong>Red Hat</strong>-owned management cluster, in Red Hat's AWS account — nothing control-plane-related lives in the customer account.</td>
+            </tr>
+            <tr>
+              <th>VPC / connectivity model</th>
+              <td>Control plane and workers share the customer VPC directly.</td>
+              <td>Customer VPC holds <em>only</em> workers. All control-plane access — API server, and the reverse channel for CP↔node communication — goes over <strong>AWS PrivateLink</strong>.</td>
+            </tr>
+            <tr>
+              <th>Control plane availability</th>
+              <td>3 master nodes, one per AZ, always multi-AZ.</td>
+              <td><strong>Always</strong> multi-AZ regardless of worker layout: 3 etcd members and 2 API server instances spread across AZs on the management cluster.</td>
+            </tr>
+            <tr>
+              <th>Worker / machine pool AZ layout</th>
+              <td>Machine pools are typically multi-AZ by design.</td>
+              <td>Each machine pool (node pool) is <strong>single-AZ</strong>; multi-AZ coverage is achieved by creating multiple node pools across AZs.</td>
+            </tr>
+            <tr>
+              <th>Infrastructure nodes</th>
+              <td>Dedicated infra nodes host router/ingress, image registry, and monitoring workloads, separate from application workers.</td>
+              <td><strong>No dedicated infra nodes.</strong> Ingress, registry, and monitoring components run on regular worker nodes, since the control plane itself is already off the customer's compute.</td>
+            </tr>
+            <tr>
+              <th>Upgrades</th>
+              <td>Control plane and worker nodes are upgraded together as one coordinated cluster upgrade.</td>
+              <td>Control plane and node pools are <strong>upgraded independently</strong> — you can move the control plane to a new OpenShift version without touching worker nodes (within a supported version skew).</td>
+            </tr>
+            <tr>
+              <th>Minimum EC2 instance footprint</th>
+              <td><strong>7–9</strong> instances (3 masters + 2–3 infra + 2–4 workers, depending on layout).</td>
+              <td><strong>2</strong> instances minimum — just workers. Control plane consumes zero customer EC2 capacity.</td>
+            </tr>
+            <tr>
+              <th>Provisioning time</th>
+              <td>Typically 30–40+ minutes, dominated by standing up master infrastructure.</td>
+              <td><strong>~10 minutes</strong> — the management cluster already exists; creating a cluster mostly means scheduling new pods and provisioning workers.</td>
+            </tr>
+            <tr>
+              <th>Credentials model</th>
+              <td>STS (recommended) or, historically, IAM users/kops-style static credentials.</td>
+              <td><strong>STS-only.</strong> ROSA HCP has no non-STS credential path.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 940 380" role="img" aria-labelledby="diagTitle1">
+          <title id="diagTitle1">Control plane placement: ROSA Classic vs ROSA HCP</title>
+          <!-- Classic panel -->
+          <rect x="20" y="20" width="430" height="340" rx="12" fill="#F7F4EF" stroke="#0B3D4A" stroke-width="1.5"/>
+          <text x="235" y="46" text-anchor="middle" font-family="IBM Plex Sans" font-weight="700" font-size="14" fill="#0B3D4A">ROSA CLASSIC</text>
+          <rect x="40" y="62" width="390" height="278" rx="8" fill="#ffffff" stroke="#0B3D4A" stroke-opacity=".35" stroke-width="1"/>
+          <text x="235" y="82" text-anchor="middle" font-family="IBM Plex Sans" font-size="11" fill="#54637A">Customer AWS account</text>
+          <rect x="56" y="94" width="358" height="230" rx="8" fill="none" stroke="#54637A" stroke-dasharray="4 3" stroke-width="1"/>
+          <text x="235" y="112" text-anchor="middle" font-family="IBM Plex Sans" font-size="10" fill="#54637A">VPC</text>
+
+          <rect x="76" y="124" width="318" height="58" rx="6" fill="#0B3D4A"/>
+          <text x="235" y="148" text-anchor="middle" font-family="IBM Plex Sans" font-weight="700" font-size="12" fill="#F7F4EF">Control plane</text>
+          <text x="235" y="166" text-anchor="middle" font-family="IBM Plex Sans" font-size="10" fill="#F2C48A">3 master nodes · multi-AZ</text>
+
+          <rect x="76" y="196" width="150" height="50" rx="6" fill="#C47B2D" fill-opacity=".18" stroke="#C47B2D"/>
+          <text x="151" y="217" text-anchor="middle" font-family="IBM Plex Sans" font-weight="700" font-size="11" fill="#A6641F">Infra nodes</text>
+          <text x="151" y="233" text-anchor="middle" font-family="IBM Plex Sans" font-size="9" fill="#A6641F">router · registry · mon.</text>
+
+          <rect x="244" y="196" width="150" height="50" rx="6" fill="#0B3D4A" fill-opacity=".08" stroke="#0B3D4A" stroke-opacity=".5"/>
+          <text x="319" y="217" text-anchor="middle" font-family="IBM Plex Sans" font-weight="700" font-size="11" fill="#0B3D4A">Worker nodes</text>
+          <text x="319" y="233" text-anchor="middle" font-family="IBM Plex Sans" font-size="9" fill="#0B3D4A">customer workloads</text>
+
+          <rect x="76" y="264" width="318" height="36" rx="6" fill="none" stroke="#54637A" stroke-width="1"/>
+          <text x="235" y="286" text-anchor="middle" font-family="IBM Plex Sans" font-size="10" fill="#54637A">7–9 EC2 instances minimum</text>
+
+          <!-- HCP panel -->
+          <rect x="490" y="20" width="430" height="340" rx="12" fill="#F7F4EF" stroke="#C47B2D" stroke-width="1.5"/>
+          <text x="705" y="46" text-anchor="middle" font-family="IBM Plex Sans" font-weight="700" font-size="14" fill="#C47B2D">ROSA HCP</text>
+
+          <rect x="508" y="62" width="185" height="150" rx="8" fill="#ffffff" stroke="#0B3D4A" stroke-width="1"/>
+          <text x="600" y="80" text-anchor="middle" font-family="IBM Plex Sans" font-size="10" fill="#54637A">Red Hat AWS account</text>
+          <rect x="520" y="92" width="161" height="104" rx="6" fill="#0B3D4A"/>
+          <text x="600" y="118" text-anchor="middle" font-family="IBM Plex Sans" font-weight="700" font-size="10.5" fill="#F7F4EF">Hosted control</text>
+          <text x="600" y="132" text-anchor="middle" font-family="IBM Plex Sans" font-weight="700" font-size="10.5" fill="#F7F4EF">plane (pods)</text>
+          <text x="600" y="150" text-anchor="middle" font-family="IBM Plex Sans" font-size="9" fill="#F2C48A">2× kube-apiserver</text>
+          <text x="600" y="164" text-anchor="middle" font-family="IBM Plex Sans" font-size="9" fill="#F2C48A">3× etcd, spread 3 AZ</text>
+          <text x="600" y="178" text-anchor="middle" font-family="IBM Plex Sans" font-size="9" fill="#F2C48A">on Management Cluster</text>
+
+          <rect x="717" y="62" width="185" height="150" rx="8" fill="#ffffff" stroke="#0B3D4A" stroke-opacity=".35" stroke-width="1"/>
+          <text x="809" y="80" text-anchor="middle" font-family="IBM Plex Sans" font-size="10" fill="#54637A">Customer AWS account</text>
+          <rect x="729" y="92" width="161" height="104" rx="6" fill="none" stroke="#54637A" stroke-dasharray="4 3" stroke-width="1"/>
+          <text x="809" y="110" text-anchor="middle" font-family="IBM Plex Sans" font-size="9" fill="#54637A">VPC · private subnets</text>
+          <rect x="741" y="122" width="137" height="58" rx="6" fill="#0B3D4A" fill-opacity=".08" stroke="#0B3D4A" stroke-opacity=".5"/>
+          <text x="809" y="146" text-anchor="middle" font-family="IBM Plex Sans" font-weight="700" font-size="10.5" fill="#0B3D4A">Worker nodes</text>
+          <text x="809" y="162" text-anchor="middle" font-family="IBM Plex Sans" font-size="9" fill="#0B3D4A">+ ingress, registry, mon.</text>
+
+          <line x1="693" y1="140" x2="717" y2="140" stroke="#C47B2D" stroke-width="2" marker-end="url(#arrowAmber)"/>
+          <line x1="717" y1="160" x2="693" y2="160" stroke="#C47B2D" stroke-width="2" marker-end="url(#arrowAmber)"/>
+          <text x="705" y="126" text-anchor="middle" font-family="IBM Plex Sans" font-weight="700" font-size="9" fill="#A6641F">AWS PrivateLink</text>
+
+          <rect x="508" y="230" width="394" height="70" rx="6" fill="#C47B2D" fill-opacity=".12" stroke="#C47B2D"/>
+          <text x="705" y="252" text-anchor="middle" font-family="IBM Plex Sans" font-weight="700" font-size="11" fill="#A6641F">No dedicated infra nodes</text>
+          <text x="705" y="268" text-anchor="middle" font-family="IBM Plex Sans" font-size="9.5" fill="#A6641F">router · registry · monitoring run on workers</text>
+          <text x="705" y="284" text-anchor="middle" font-family="IBM Plex Sans" font-size="9.5" fill="#A6641F">Minimum EC2 footprint: 2 worker instances</text>
+
+          <defs>
+            <marker id="arrowAmber" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+              <path d="M0,0 L8,4 L0,8 Z" fill="#C47B2D"/>
+            </marker>
+          </defs>
+        </svg>
+        <figcaption>In ROSA Classic, the control plane consumes customer AWS account resources. In ROSA HCP, the control plane runs entirely in <b>Red Hat's</b> account and reaches customer workers only through PrivateLink.</figcaption>
+      </figure>
+
+      <details class="ssme">
+        <summary><span class="badge-ssme">SSME depth</span>Why the EC2 minimum matters more than it looks</summary>
+        <div class="ssme-body">
+          <p>The "7–9 vs 2" instance-count row isn't just a cost line item — it changes what a minimum-viable environment looks like for edge, dev/test, and cost-sensitive production use cases. A Classic cluster's control plane instances (typically <code>m5.xlarge</code> or larger, ×3) are a fixed tax that exists whether the cluster runs one pod or one thousand. HCP eliminates that tax from the customer's bill entirely — those control-plane instances now run on Red&nbsp;Hat's management cluster and are amortized across many hosted clusters sharing that MC's capacity. This is also why HCP MC bin-packing density (how many HostedControlPlanes fit per MC) is a first-order SRE capacity-planning concern for the service, even though it's invisible to the customer.</p>
+        </div>
+      </details>
+    </section>
+
+    <!-- ======================= KEY FEATURES ======================= -->
+    <section class="doc-section" id="key-features">
+      <div class="section-kicker">Product basics</div>
+      <h2>Key features at a glance</h2>
+      <div class="section-divider"></div>
+
+      <div class="one-sentence">
+        <span class="tag">1-sentence</span>
+        <p>ROSA HCP's headline value is speed and simplicity: clusters in minutes, an SLA-backed control plane you never touch, STS-only security, and native AWS billing — all layered on the same OpenShift you already know.</p>
+      </div>
+
+      <div class="grid grid-4">
+        <div class="card">
+          <span class="stat">~10 min</span>
+          <h4>Cluster provisioning</h4>
+          <p>From <code>rosa create cluster</code> to a ready cluster, typically around ten minutes — the management cluster and control-plane machinery already exist.</p>
+        </div>
+        <div class="card">
+          <span class="stat">99.95%</span>
+          <h4>Control plane SLA</h4>
+          <p>Red Hat's availability commitment for the hosted control plane, backed by multi-AZ etcd and API server placement.</p>
+        </div>
+        <div class="card">
+          <span class="stat">STS</span>
+          <h4>Credentials model</h4>
+          <p>Every operator and workflow uses AWS Security Token Service short-lived credentials — no long-lived IAM user access keys, anywhere.</p>
+        </div>
+        <div class="card">
+          <span class="stat">CP ⇄ NP</span>
+          <h4>Independent upgrades</h4>
+          <p>Control plane version and node pool versions are decoupled, so you can move the control plane forward without a synchronized worker-fleet upgrade window.</p>
+        </div>
+      </div>
+
+      <div class="grid grid-3" style="margin-top:1.4em">
+        <div class="card">
+          <h4>Deep AWS integration</h4>
+          <p>Native support for AWS PrivateLink, Shared VPC, KMS customer-managed keys, EC2 instance types/Graviton, and IAM/STS — ROSA is designed to feel like an AWS-native service, not a bolt-on.</p>
+        </div>
+        <div class="card">
+          <h4>AWS Marketplace billing</h4>
+          <p>Subscribed and billed through AWS, consolidated with the rest of the customer's AWS spend — no separate Red Hat contract needed to get started.</p>
+        </div>
+        <div class="card">
+          <h4>Same OpenShift experience</h4>
+          <p>Full OpenShift Container Platform underneath: same console, same <code>oc</code> CLI, same operators and APIs a cluster admin already knows from Classic or self-managed OCP.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= ARCHITECTURE ======================= -->
+    <section class="doc-section" id="architecture">
+      <div class="section-kicker">Architecture</div>
+      <h2>Customer-visible architecture</h2>
+      <div class="section-divider"></div>
+
+      <div class="one-sentence">
+        <span class="tag">1-sentence</span>
+        <p>From the customer's seat, a ROSA HCP cluster looks like a normal, highly available OpenShift API endpoint backed by worker nodes in their VPC — with the entire control plane invisible, living in Red Hat's account and reachable only over PrivateLink.</p>
+      </div>
+
+      <h3 id="cp-placement">Control plane placement and availability</h3>
+      <p>The hosted control plane for a given cluster runs as a dense set of pods inside a dedicated namespace on one of Red Hat's <strong>management clusters</strong>. It is always deployed for high availability, independent of how big or small the customer's worker fleet is:</p>
+      <ul>
+        <li><strong>etcd:</strong> 3 members, spread across 3 availability zones on the management cluster.</li>
+        <li><strong>kube-apiserver:</strong> 2 instances, load-balanced, so a single AZ or instance failure doesn't take the API down.</li>
+        <li><strong>Everything else</strong> (scheduler, controller-manager, OAuth, CVO, CNO, and more) runs as additional pods in the same per-cluster namespace — see <a href="#operators">Operators</a> for the full component picture.</li>
+      </ul>
+      <p>This is a structural improvement over Classic: a Classic cluster's HA depends on 3 customer-account master nodes staying healthy; an HCP cluster's HA depends on Red Hat's management cluster capacity and scheduling, which is sized and monitored as a fleet-wide SRE concern.</p>
+
+      <h3 id="networking-access">Networking and access</h3>
+      <p>Customer worker nodes live in the customer's own VPC, in private subnets, in the customer's AWS account — exactly like Classic. What's different is how they reach the control plane: because the API server is not in the customer's network at all, <strong>every</strong> hosted cluster's control plane is exposed to its workers (and to admins) via <strong>AWS PrivateLink</strong>, regardless of whether the cluster's API is configured as public or private.</p>
+
+      <div class="table-wrap">
+        <table>
+          <caption>Public vs. private API clusters (HCP)</caption>
+          <thead><tr><th>Cluster type</th><th>Who can reach the API</th><th>PrivateLink in use?</th></tr></thead>
+          <tbody>
+            <tr>
+              <th>Public</th>
+              <td>Anyone on the internet can resolve and reach the API endpoint (subject to normal auth); worker-to-control-plane traffic still transits PrivateLink internally.</td>
+              <td><span class="pill ok">Yes — always</span></td>
+            </tr>
+            <tr>
+              <th>Private</th>
+              <td>Only clients inside the customer's VPC (or peered/connected networks) can resolve and reach the API; no public endpoint is exposed.</td>
+              <td><span class="pill ok">Yes — always</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <span class="note-label">Why this matters</span>
+        <p>Because PrivateLink is used unconditionally, "public vs. private" for HCP is really about <em>internet reachability of the endpoint</em>, not about the underlying transport mechanism — both flavors traverse the same PrivateLink plumbing between the customer VPC and Red Hat's management cluster VPC.</p>
+      </div>
+
+      <h3 id="platform-components">Platform components live on workers</h3>
+      <p>Since HCP has no dedicated infrastructure nodes, the platform components that Classic runs on infra nodes now run on regular worker nodes:</p>
+      <div class="grid grid-3">
+        <div class="card"><h4>Ingress / router</h4><p>Handles route traffic into the cluster; scheduled onto workers like any other workload, typically with node selection to spread across pools.</p></div>
+        <div class="card"><h4>Image registry</h4><p>The internal OpenShift image registry backed by S3, running as pods on worker capacity.</p></div>
+        <div class="card"><h4>Monitoring</h4><p>Prometheus/Alertmanager stack for in-cluster monitoring, also scheduled on workers.</p></div>
+      </div>
+      <p>Customers should size worker node pools with this in mind — platform component overhead now competes for the same worker capacity as application workloads, rather than living on isolated infra capacity.</p>
+    </section>
+
+    <!-- ======================= HYPERSHIFT ======================= -->
+    <section class="doc-section" id="hypershift">
+      <div class="section-kicker">HyperShift foundation</div>
+      <h2>Why HyperShift exists — the technology under ROSA HCP</h2>
+      <div class="section-divider"></div>
+
+      <div class="one-sentence">
+        <span class="tag">1-sentence</span>
+        <p>HyperShift is the upstream OpenShift project that decouples the control plane from the data plane, running control-plane components as ordinary pods on a management cluster instead of as a dedicated set of master nodes per cluster.</p>
+      </div>
+
+      <h3>The problem</h3>
+      <p>A standalone OpenShift Container Platform (OCP) cluster — and ROSA Classic — embeds its control plane as 3+ dedicated master nodes, one cluster's worth of masters per cluster. That model works, but it has real costs at scale:</p>
+      <ul>
+        <li><strong>Fixed overhead per cluster:</strong> every cluster pays for 3 full master instances no matter how small its workload is.</li>
+        <li><strong>Slow provisioning:</strong> bootstrapping master nodes, etcd quorum, and the full control plane from bare instances takes tens of minutes.</li>
+        <li><strong>Coupled lifecycle:</strong> control plane and worker nodes typically upgrade together, limiting flexibility and increasing blast radius of upgrade operations.</li>
+        <li><strong>Fleet operations don't scale linearly:</strong> operating thousands of independent 3-master clusters means thousands of independent etcd quorums, API servers, and upgrade orchestrations for SRE to reason about.</li>
+      </ul>
+
+      <h3>The solution</h3>
+      <p>HyperShift takes the control plane — kube-apiserver, etcd, controller-manager, scheduler, and the ~40 OpenShift-specific operators/components that make up a full OCP control plane — and runs each of them as <strong>ordinary pods</strong> in a dedicated namespace on a shared <strong>management cluster</strong>. The data plane (worker nodes) lives wherever it needs to for the target platform — in ROSA HCP's case, in the customer's own AWS VPC.</p>
+
+      <div class="tip">
+        <span class="note-label">Mental model</span>
+        <p>Think of a "hosted cluster" as a <em>tenant</em> on a shared management cluster. The management cluster is a real OpenShift cluster in its own right; each hosted control plane is just a densely-packed set of pods, secrets, and CRs living in one namespace on it — many tenants, one piece of physical infrastructure underneath.</p>
+      </div>
+
+      <h3 id="personas">Personas</h3>
+      <p>HyperShift's design documents describe four roles that interact with a hosted cluster's lifecycle. Understanding who's who clarifies which layer owns which decisions:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Persona</th><th>Who this is in ROSA HCP</th><th>What they own</th></tr></thead>
+          <tbody>
+            <tr><th>Service Provider</th><td>Red Hat SRE (operating the management clusters)</td><td>Management cluster capacity, HyperShift Operator, fleet-wide health, upgrades of the hosting infrastructure itself.</td></tr>
+            <tr><th>Consumer</th><td>The ROSA customer / cluster owner</td><td>Decides when to create/upgrade/delete their hosted cluster, defines node pools, consumes the OpenShift API.</td></tr>
+            <tr><th>Instance Admin</th><td>Cluster administrator (customer or delegated Red Hat SRE for support)</td><td>Cluster-scoped OpenShift administration inside the guest cluster: RBAC, operators, namespaces.</td></tr>
+            <tr><th>User</th><td>Application developers / end users of the cluster</td><td>Deploy and run workloads within the guest cluster, subject to Instance Admin-defined policy.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 id="key-objects">Key objects</h3>
+      <p>HyperShift introduces a small, precise vocabulary of clusters, custom resources, and namespaces. These are the nouns everything else in this section refers back to.</p>
+
+      <div class="grid grid-2">
+        <div class="card">
+          <h4>Management Cluster (MC)</h4>
+          <p>A real OpenShift cluster, operated by Red Hat, that <em>hosts</em> the control planes of many other clusters as pods. Runs the HyperShift Operator.</p>
+        </div>
+        <div class="card">
+          <h4>Guest / Hosted Cluster</h4>
+          <p>The customer-facing OpenShift cluster — the thing a customer thinks of as "my cluster." Its control plane is hosted remotely on an MC; its data plane (workers) runs elsewhere (the customer's VPC for ROSA HCP).</p>
+        </div>
+        <div class="card">
+          <h4><code>HostedCluster</code> (HC)</h4>
+          <p>The top-level custom resource on the management cluster describing a guest cluster's desired configuration: platform, network config, release image, services exposure, etc.</p>
+        </div>
+        <div class="card">
+          <h4><code>HostedControlPlane</code> (HCP)</h4>
+          <p>A custom resource, created and reconciled by the HyperShift Operator from a <code>HostedCluster</code>, that drives the actual control-plane component deployment inside the dedicated control-plane namespace.</p>
+        </div>
+        <div class="card">
+          <h4><code>NodePool</code> (NP)</h4>
+          <p>Describes one pool of worker machines for a hosted cluster: instance type, AZ/subnet, replica count or autoscaling bounds, and OpenShift version. A hosted cluster typically has several NodePools.</p>
+        </div>
+        <div class="card">
+          <h4>Control plane namespace</h4>
+          <p>Every hosted cluster's control-plane pods, secrets, and CRs live isolated in one namespace on the MC, named <code>{hc-ns}-{hc-name}</code> — e.g. a <code>HostedCluster</code> named <code>mycluster</code> in namespace <code>clusters</code> gets control-plane namespace <code>clusters-mycluster</code>.</p>
+        </div>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 900 300" role="img" aria-labelledby="diagTitle2">
+          <title id="diagTitle2">HyperShift object hierarchy</title>
+          <rect x="30" y="24" width="300" height="60" rx="8" fill="#0B3D4A"/>
+          <text x="180" y="49" text-anchor="middle" font-family="IBM Plex Sans" font-weight="700" font-size="13" fill="#fff">HostedCluster (HC)</text>
+          <text x="180" y="66" text-anchor="middle" font-family="IBM Plex Sans" font-size="10" fill="#F2C48A">desired cluster config · on MC</text>
+
+          <line x1="180" y1="84" x2="180" y2="118" stroke="#0B3D4A" stroke-width="2" marker-end="url(#arrowTeal2)"/>
+          <text x="196" y="104" font-family="IBM Plex Sans" font-size="9.5" fill="#54637A">reconciles</text>
+
+          <rect x="30" y="118" width="300" height="70" rx="8" fill="#ffffff" stroke="#0B3D4A" stroke-width="1.5"/>
+          <text x="180" y="143" text-anchor="middle" font-family="IBM Plex Sans" font-weight="700" font-size="13" fill="#0B3D4A">HostedControlPlane (HCP)</text>
+          <text x="180" y="159" text-anchor="middle" font-family="IBM Plex Sans" font-size="10" fill="#54637A">drives ~40 CP components</text>
+          <text x="180" y="174" text-anchor="middle" font-family="IBM Plex Sans" font-size="9.5" fill="#54637A">lives in ns: {hc-ns}-{hc-name}</text>
+
+          <line x1="330" y1="54" x2="410" y2="54" stroke="#C47B2D" stroke-width="2" marker-end="url(#arrowAmber2)"/>
+          <text x="345" y="44" font-family="IBM Plex Sans" font-size="9.5" fill="#A6641F">owns (1..N)</text>
+
+          <rect x="410" y="24" width="290" height="60" rx="8" fill="#C47B2D"/>
+          <text x="555" y="49" text-anchor="middle" font-family="IBM Plex Sans" font-weight="700" font-size="13" fill="#fff">NodePool (NP)</text>
+          <text x="555" y="66" text-anchor="middle" font-family="IBM Plex Sans" font-size="10" fill="#FCE7CF">one AZ, instance type, version</text>
+
+          <line x1="555" y1="84" x2="555" y2="118" stroke="#C47B2D" stroke-width="2" marker-end="url(#arrowAmber2)"/>
+          <text x="571" y="104" font-family="IBM Plex Sans" font-size="9.5" fill="#54637A">provisions</text>
+
+          <rect x="410" y="118" width="290" height="70" rx="8" fill="#ffffff" stroke="#C47B2D" stroke-width="1.5"/>
+          <text x="555" y="143" text-anchor="middle" font-family="IBM Plex Sans" font-weight="700" font-size="13" fill="#A6641F">Worker machines</text>
+          <text x="555" y="159" text-anchor="middle" font-family="IBM Plex Sans" font-size="10" fill="#54637A">EC2 instances via CAPI</text>
+          <text x="555" y="174" text-anchor="middle" font-family="IBM Plex Sans" font-size="9.5" fill="#54637A">in customer VPC</text>
+
+          <rect x="30" y="222" width="670" height="56" rx="8" fill="#F7F4EF" stroke="#0B3D4A" stroke-opacity=".3"/>
+          <text x="365" y="245" text-anchor="middle" font-family="IBM Plex Sans" font-weight="700" font-size="11.5" fill="#0B3D4A">Guest / Hosted Cluster = HostedControlPlane (remote) + NodePool machines (local)</text>
+          <text x="365" y="263" text-anchor="middle" font-family="IBM Plex Sans" font-size="10" fill="#54637A">what the customer experiences as "my OpenShift cluster"</text>
+
+          <defs>
+            <marker id="arrowTeal2" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#0B3D4A"/></marker>
+            <marker id="arrowAmber2" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#C47B2D"/></marker>
+          </defs>
+        </svg>
+        <figcaption>The <b>HostedCluster</b> is the source of truth; it drives a <b>HostedControlPlane</b> (control plane) and owns one or more <b>NodePools</b> (workers).</figcaption>
+      </figure>
+
+      <h3 id="operators">Operators — who reconciles what</h3>
+      <p>Four operator-style components do the actual work of turning HyperShift objects into a running cluster.</p>
+
+      <div class="table-wrap">
+        <table>
+          <caption>HyperShift operators</caption>
+          <thead><tr><th>Component</th><th>Runs where</th><th>Responsibility</th></tr></thead>
+          <tbody>
+            <tr>
+              <th>HyperShift Operator (HO)</th>
+              <td>Cluster-scoped, <code>hypershift</code> namespace on the MC</td>
+              <td>Watches <code>HostedCluster</code> and <code>NodePool</code> objects fleet-wide; creates/reconciles <code>HostedControlPlane</code>s; runs sizing, scheduling, and shared-ingress controllers that decide which MC hosts a given cluster and how ingress is shared across tenants.</td>
+            </tr>
+            <tr>
+              <th>Control Plane Operator (CPO)</th>
+              <td>One per control-plane namespace</td>
+              <td>Reconciles the ~40 individual control-plane components for its one hosted cluster: etcd, kube-apiserver (KAS), kube-controller-manager (KCM), scheduler, OpenShift API server (OAPI), Cluster Version Operator (CVO), Cluster Network Operator (CNO), cloud-controller-manager (CCM), konnectivity, OAuth server, ingress-operator, and more.</td>
+            </tr>
+            <tr>
+              <th>PKI Operator</th>
+              <td>Per control-plane namespace</td>
+              <td>Manages certificate issuance and rotation for the hosted control plane, including handling CSRs and maintaining break-glass signing authorities usable by both the customer and Red Hat SRE for emergency access.</td>
+            </tr>
+            <tr>
+              <th>Ignition Server</th>
+              <td>Per control-plane namespace, reachable from the data plane</td>
+              <td>Serves Ignition configuration to booting worker nodes so they can configure themselves and join the guest cluster — the only control-plane-hosted service that new workers talk to directly during first boot.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <details class="ssme">
+        <summary><span class="badge-ssme">SSME depth</span>What actually lives in a control-plane namespace</summary>
+        <div class="ssme-body">
+          <p>A healthy control-plane namespace for one hosted cluster typically contains, among others: 3 etcd pods, 2 kube-apiserver pods, kube-controller-manager, kube-scheduler, openshift-apiserver, openshift-oauth-apiserver, the CVO and its managed operators' control-plane-side components (CNO, CCM, cluster-storage-operator, ingress-operator's control-plane component, etc.), konnectivity-server, the ignition-server, the CPO and PKI operator themselves, and a set of secrets holding kubeconfigs, service-account signing keys, and the cluster's unique PKI material. This is why "CP namespace" density per MC — how many of these you can safely pack per management cluster — is a core SRE capacity lever for the whole fleet.</p>
+        </div>
+      </details>
+
+      <h3 id="konnectivity">The Konnectivity tunnel</h3>
+      <p>Because the control plane and the workers are in two different networks (Red Hat's MC VPC and the customer's VPC), something has to let control-plane components reach things like kubelet, webhook, and metrics endpoints on nodes that live behind the customer's own network boundary — normally a routing problem, since the MC can't just dial into a customer VPC. HyperShift solves this with <strong>Konnectivity</strong>, a generic Kubernetes network proxy.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 900 240" role="img" aria-labelledby="diagTitle3">
+          <title id="diagTitle3">Konnectivity tunnel direction</title>
+          <rect x="30" y="40" width="360" height="160" rx="10" fill="#F7F4EF" stroke="#0B3D4A" stroke-width="1.5"/>
+          <text x="210" y="64" text-anchor="middle" font-family="IBM Plex Sans" font-weight="700" font-size="12" fill="#0B3D4A">Management Cluster</text>
+          <rect x="50" y="80" width="150" height="46" rx="6" fill="#0B3D4A"/>
+          <text x="125" y="99" text-anchor="middle" font-family="IBM Plex Sans" font-weight="700" font-size="10.5" fill="#fff">konnectivity-server</text>
+          <text x="125" y="114" text-anchor="middle" font-family="IBM Plex Sans" font-size="9" fill="#F2C48A">in CP namespace</text>
+          <rect x="220" y="80" width="150" height="46" rx="6" fill="#0B3D4A" fill-opacity=".12" stroke="#0B3D4A"/>
+          <text x="295" y="99" text-anchor="middle" font-family="IBM Plex Sans" font-weight="700" font-size="10.5" fill="#0B3D4A">kube-apiserver</text>
+          <text x="295" y="114" text-anchor="middle" font-family="IBM Plex Sans" font-size="9" fill="#0B3D4A">uses tunnel for egress</text>
+
+          <rect x="510" y="40" width="360" height="160" rx="10" fill="#F7F4EF" stroke="#C47B2D" stroke-width="1.5"/>
+          <text x="690" y="64" text-anchor="middle" font-family="IBM Plex Sans" font-weight="700" font-size="12" fill="#A6641F">Guest cluster (customer VPC)</text>
+          <rect x="530" y="80" width="320" height="46" rx="6" fill="#C47B2D"/>
+          <text x="690" y="99" text-anchor="middle" font-family="IBM Plex Sans" font-weight="700" font-size="10.5" fill="#fff">konnectivity-agent</text>
+          <text x="690" y="114" text-anchor="middle" font-family="IBM Plex Sans" font-size="9" fill="#FCE7CF">runs on every worker node</text>
+
+          <line x1="530" y1="150" x2="390" y2="150" stroke="#0B3D4A" stroke-width="2.5" marker-end="url(#arrowTeal3)"/>
+          <text x="460" y="140" text-anchor="middle" font-family="IBM Plex Sans" font-weight="700" font-size="10" fill="#0B3D4A">connection initiated: agent → server</text>
+          <text x="460" y="176" text-anchor="middle" font-family="IBM Plex Sans" font-size="9.5" fill="#54637A">(unidirectional — the reverse never happens)</text>
+
+          <defs><marker id="arrowTeal3" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#0B3D4A"/></marker></defs>
+        </svg>
+        <figcaption>The <code>konnectivity-agent</code> on every worker <b>initiates</b> the tunnel outward to the <code>konnectivity-server</code> on the MC. The MC never initiates an inbound connection into the guest cluster's network.</figcaption>
+      </figure>
+
+      <p>The <code>konnectivity-agent</code> runs on worker nodes and dials <strong>out</strong> to the <code>konnectivity-server</code> in the control-plane namespace. Once that tunnel is up, the control plane can route traffic <em>through</em> it to reach node-local endpoints — but the connection itself is always agent-initiated. This unidirectional design means the customer's network never needs an inbound listener or firewall hole for Red Hat's infrastructure; only outbound connectivity to the MC is required.</p>
+
+      <h3 id="node-lifecycle">Cluster API (CAPI) and the node lifecycle</h3>
+      <p>Worker machine provisioning is delegated to upstream <strong>Cluster API (CAPI)</strong> and its AWS provider, running as controllers in the control-plane namespace. HyperShift's <code>NodePool</code> objects are translated into CAPI's own <code>MachineDeployment</code>/<code>MachineSet</code> resources, which is what actually talks to the AWS API to create EC2 instances.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 1000 200" role="img" aria-labelledby="diagTitle4">
+          <title id="diagTitle4">Node lifecycle flow</title>
+          <g font-family="IBM Plex Sans">
+          <!-- 5 boxes -->
+          <rect x="10" y="60" width="170" height="70" rx="8" fill="#0B3D4A"/>
+          <text x="95" y="90" text-anchor="middle" font-weight="700" font-size="11" fill="#fff">NodePool spec</text>
+          <text x="95" y="106" text-anchor="middle" font-size="9" fill="#F2C48A">desired count · AMI · AZ</text>
+
+          <rect x="210" y="60" width="170" height="70" rx="8" fill="#ffffff" stroke="#0B3D4A"/>
+          <text x="295" y="86" text-anchor="middle" font-weight="700" font-size="10.5" fill="#0B3D4A">Token &amp; userdata</text>
+          <text x="295" y="100" text-anchor="middle" font-weight="700" font-size="10.5" fill="#0B3D4A">Secrets</text>
+          <text x="295" y="115" text-anchor="middle" font-size="9" fill="#54637A">generated by CPO/NP ctrl</text>
+
+          <rect x="410" y="60" width="170" height="70" rx="8" fill="#ffffff" stroke="#0B3D4A"/>
+          <text x="495" y="86" text-anchor="middle" font-weight="700" font-size="10.5" fill="#0B3D4A">MachineDeployment</text>
+          <text x="495" y="100" text-anchor="middle" font-size="9" fill="#54637A">CAPI + AWS provider</text>
+          <text x="495" y="115" text-anchor="middle" font-size="9" fill="#54637A">calls EC2 RunInstances</text>
+
+          <rect x="610" y="60" width="170" height="70" rx="8" fill="#C47B2D" fill-opacity=".15" stroke="#C47B2D"/>
+          <text x="695" y="90" text-anchor="middle" font-weight="700" font-size="11" fill="#A6641F">Cloud instance</text>
+          <text x="695" y="106" text-anchor="middle" font-size="9" fill="#A6641F">EC2 in customer VPC</text>
+
+          <rect x="810" y="60" width="180" height="70" rx="8" fill="#C47B2D"/>
+          <text x="900" y="86" text-anchor="middle" font-weight="700" font-size="10.5" fill="#fff">Ignition + kubelet</text>
+          <text x="900" y="102" text-anchor="middle" font-size="9" fill="#FCE7CF">fetches config from</text>
+          <text x="900" y="116" text-anchor="middle" font-size="9" fill="#FCE7CF">Ignition Server, joins HC</text>
+
+          <line x1="180" y1="95" x2="210" y2="95" stroke="#54637A" stroke-width="2" marker-end="url(#arrowG)"/>
+          <line x1="380" y1="95" x2="410" y2="95" stroke="#54637A" stroke-width="2" marker-end="url(#arrowG)"/>
+          <line x1="580" y1="95" x2="610" y2="95" stroke="#54637A" stroke-width="2" marker-end="url(#arrowG)"/>
+          <line x1="780" y1="95" x2="810" y2="95" stroke="#54637A" stroke-width="2" marker-end="url(#arrowG)"/>
+          </g>
+          <defs><marker id="arrowG" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#54637A"/></marker></defs>
+        </svg>
+        <figcaption>A NodePool's desired state flows through Secrets and CAPI into a real EC2 instance, which boots via Ignition and joins the guest cluster as a node.</figcaption>
+      </figure>
+
+      <h3 id="creation-sequence">HostedCluster creation sequence</h3>
+      <p>Putting the objects and operators together, here's what happens end-to-end when a new hosted cluster is requested:</p>
+      <ol class="steps">
+        <li><strong>HostedCluster is created.</strong> The customer (via <code>rosa</code>/OCM) or an SRE creates a <code>HostedCluster</code> resource on an appropriate management cluster.</li>
+        <li><strong>HyperShift Operator reacts.</strong> The HO creates the dedicated control-plane namespace (<code>{hc-ns}-{hc-name}</code>), seeds required secrets (pull secrets, signing keys, cloud credentials), and creates the corresponding <code>HostedControlPlane</code> resource.</li>
+        <li><strong>CPO and CAPI are deployed.</strong> The HO installs a Control Plane Operator and the CAPI controllers scoped to that namespace.</li>
+        <li><strong>CPO reconciles control-plane components.</strong> The CPO drives up etcd, kube-apiserver, and the rest of the ~40 components until the control plane reports ready and the guest API is reachable (via PrivateLink for ROSA HCP).</li>
+        <li><strong>NodePools are added.</strong> Once (or while) the control plane comes up, <code>NodePool</code> resources are created; their controllers generate Ignition/userdata secrets and drive CAPI to provision EC2 workers.</li>
+        <li><strong>Workers join.</strong> Instances boot, fetch Ignition from the Ignition Server, configure kubelet, and register as nodes in the guest cluster.</li>
+      </ol>
+
+      <h3 id="invariants">Architectural invariants</h3>
+      <p>A handful of design rules hold across every HyperShift deployment, and they're worth internalizing because they explain <em>why</em> certain things are impossible or always true:</p>
+      <div class="grid grid-2">
+        <div class="card"><h4>Unidirectional network reachability</h4><p>The management cluster never initiates inbound connections into the guest data-plane network; Konnectivity tunnels are always agent-initiated, outbound-only.</p></div>
+        <div class="card"><h4>Pristine workers</h4><p>Worker nodes carry no control-plane components and are otherwise ordinary OpenShift nodes — there is nothing HyperShift-specific for an admin to manage on a node itself.</p></div>
+        <div class="card"><h4>Namespace isolation</h4><p>Every hosted cluster's control-plane resources are strictly confined to their own <code>{hc-ns}-{hc-name}</code> namespace on the MC — no cross-tenant resource sharing at the Kubernetes object level.</p></div>
+        <div class="card"><h4>Decoupled upgrades</h4><p>Control-plane version and node-pool version are independent fields; the system is explicitly designed to let them diverge within a supported skew.</p></div>
+        <div class="card"><h4>No user-credential ownership</h4><p>HyperShift itself does not own or generate long-lived end-user or cloud credentials; identity and cloud access flow through STS/OIDC (see next section), not through HyperShift-managed secrets handed to users.</p></div>
+        <div class="card"><h4>Platform-agnostic core</h4><p>The HostedCluster/HostedControlPlane/NodePool model is the same regardless of which infrastructure platform backs the data plane — only the platform-specific controllers (e.g., the AWS CAPI provider) change.</p></div>
+      </div>
+
+      <h3 id="platforms">Platforms beyond AWS</h3>
+      <p>HyperShift is a platform-agnostic upstream project; ROSA HCP is one specific, productized deployment of it.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Platform</th><th>Productized as</th></tr></thead>
+          <tbody>
+            <tr><th>AWS (managed)</th><td><strong>ROSA HCP</strong> — the subject of this guide</td></tr>
+            <tr><th>Azure (managed)</th><td>ARO HCP (Azure Red Hat OpenShift with Hosted Control Planes)</td></tr>
+            <tr><th>Bare metal / KubeVirt / OpenStack</th><td>Self-managed OpenShift HyperShift deployments, used for on-prem hosted multi-cluster scenarios</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>This matters for framing: when you read HyperShift upstream documentation or issues, remember it's describing the general mechanism — ROSA HCP is the AWS-specific, Red-Hat-operated managed-service instantiation of that mechanism.</p>
+    </section>
+
+    <!-- ======================= STS / IAM / OIDC ======================= -->
+    <section class="doc-section" id="sts-iam">
+      <div class="section-kicker">STS, IAM &amp; OIDC</div>
+      <h2>Identity and access: STS, IAM roles, and OIDC</h2>
+      <div class="section-divider"></div>
+
+      <div class="one-sentence">
+        <span class="tag">1-sentence</span>
+        <p>ROSA HCP grants every cloud-facing operator exactly the AWS permissions it needs, for about an hour at a time, by having it prove its identity through a cluster-specific OIDC provider and exchange that proof for temporary AWS STS credentials.</p>
+      </div>
+
+      <h3 id="sts-fundamentals">STS fundamentals</h3>
+      <p>AWS <strong>Security Token Service (STS)</strong> issues short-lived (roughly one-hour) temporary credentials instead of long-lived access keys. ROSA HCP is <strong>STS-only</strong> — there is no supported path that uses static IAM user credentials. Every AWS action the cluster or its operators take is performed with credentials that expire quickly and are scoped to the minimum permissions that component needs — a textbook least-privilege design.</p>
+
+      <div class="warn">
+        <span class="note-label">Why this is non-negotiable</span>
+        <p>Short-lived, narrowly-scoped credentials mean a leaked token from one operator's pod can't be used to touch resources outside that operator's job, and it self-expires within the hour even if never revoked. This is the foundation the rest of the IAM model below is built on.</p>
+      </div>
+
+      <h3 id="account-roles">Account-wide IAM roles</h3>
+      <p>Before creating any cluster, an AWS account is prepared with a small set of <strong>account-wide roles</strong> — created once per account (or per ROSA minor-version prefix) and reused by every ROSA HCP cluster in that account.</p>
+
+      <div class="table-wrap">
+        <table>
+          <caption>Account-wide roles (created once per account)</caption>
+          <thead><tr><th>Role</th><th>Used by</th><th>Attached AWS-managed policy</th></tr></thead>
+          <tbody>
+            <tr><th><code>*-HCP-ROSA-Installer-Role</code></th><td>The ROSA installer / OCM control plane, during cluster creation and lifecycle operations</td><td><code>ROSAInstallerPolicy</code></td></tr>
+            <tr><th><code>*-HCP-ROSA-Support-Role</code></th><td>Red Hat SRE, for supportability access into the account for troubleshooting</td><td><code>ROSASRESupportPolicy</code></td></tr>
+            <tr><th><code>*-HCP-ROSA-Worker-Role</code></th><td>EC2 instance profile attached to every worker node</td><td><code>ROSAWorkerInstancePolicy</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 id="managed-policies">AWS-managed policies for ROSA</h3>
+      <p>AWS publishes and maintains a family of purpose-built managed IAM policies specifically for ROSA, so customers never need to hand-author least-privilege policies themselves. The account-wide and operator roles above and below all attach one of these:</p>
+
+      <div class="table-wrap">
+        <table>
+          <caption>AWS-managed ROSA policies (representative set)</caption>
+          <thead><tr><th>Policy</th><th>Purpose</th></tr></thead>
+          <tbody>
+            <tr><td><code>ROSAInstallerPolicy</code></td><td>Permissions the installer needs to create/update/delete core cluster infrastructure.</td></tr>
+            <tr><td><code>ROSAWorkerInstancePolicy</code></td><td>Minimal permissions EC2 worker instances need (e.g., pulling from ECR-equivalent registries, describing instance metadata).</td></tr>
+            <tr><td><code>ROSASRESupportPolicy</code></td><td>Read/support-oriented access for Red Hat SRE to troubleshoot the account when needed.</td></tr>
+            <tr><td><code>ROSAIngressOperatorPolicy</code></td><td>Manage load balancers and DNS records needed by the cluster's ingress/router.</td></tr>
+            <tr><td><code>ROSAEBSCSIDriverOperatorPolicy</code></td><td>Manage EBS volumes for the AWS EBS CSI driver (create/attach/delete persistent volumes).</td></tr>
+            <tr><td><code>ROSACloudNetworkConfigOperatorPolicy</code></td><td>Manage VPC networking constructs (e.g., secondary IPs/ENIs) needed by the cloud network config controller.</td></tr>
+            <tr><td><code>ROSAControlPlaneOperatorPolicy</code></td><td>Permissions the Control Plane Operator needs to manage cloud resources on behalf of the hosted control plane.</td></tr>
+            <tr><td><code>ROSAImageRegistryOperatorPolicy</code></td><td>Manage the S3 bucket backing the in-cluster image registry.</td></tr>
+            <tr><td><code>ROSAKMSProviderPolicy</code></td><td>Use a KMS key for etcd/volume encryption operations (encrypt/decrypt/generate data key).</td></tr>
+            <tr><td><code>ROSAKubeControllerPolicy</code></td><td>Permissions kube-controller-manager's in-tree AWS cloud provider logic needs (e.g., ELB/EC2 tagging).</td></tr>
+            <tr><td><code>ROSAManageSubscription</code></td><td>Permissions related to AWS Marketplace subscription management for the service.</td></tr>
+            <tr><td><code>ROSANodePoolManagementPolicy</code></td><td>Permissions CAPI's AWS provider needs to create/manage EC2 instances for node pools.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 id="operator-roles">Operator roles and OIDC trust</h3>
+      <p>Unlike the three account-wide roles, <strong>operator roles</strong> are created <strong>per cluster</strong> and are the roles individual in-cluster operators actually assume at runtime. Each one trusts — via its IAM trust policy — the specific cluster's unique OIDC provider, and is scoped to exactly one Kubernetes service account.</p>
+
+      <div class="table-wrap">
+        <table>
+          <caption>Representative per-cluster operator roles</caption>
+          <thead><tr><th>Operator</th><th>Namespace / service account</th><th>Attached policy</th></tr></thead>
+          <tbody>
+            <tr><td>AWS EBS CSI Driver Operator</td><td><code>openshift-cluster-csi-drivers</code></td><td><code>ROSAEBSCSIDriverOperatorPolicy</code></td></tr>
+            <tr><td>Cloud Network Config Controller</td><td><code>openshift-cloud-network-config-controller</code></td><td><code>ROSACloudNetworkConfigOperatorPolicy</code></td></tr>
+            <tr><td>Machine API / CAPI provider</td><td><code>openshift-machine-api</code></td><td><code>ROSANodePoolManagementPolicy</code></td></tr>
+            <tr><td>Cloud Credential Operator</td><td><code>openshift-cloud-credential-operator</code></td><td>Scoped credential-minting permissions for downstream operator roles</td></tr>
+            <tr><td>Image Registry Operator</td><td><code>openshift-image-registry</code></td><td><code>ROSAImageRegistryOperatorPolicy</code></td></tr>
+            <tr><td>Ingress Operator</td><td><code>openshift-ingress-operator</code></td><td><code>ROSAIngressOperatorPolicy</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 940 320" role="img" aria-labelledby="diagTitle5">
+          <title id="diagTitle5">STS assume-role-with-web-identity flow</title>
+          <g font-family="IBM Plex Sans">
+          <rect x="20" y="30" width="220" height="80" rx="8" fill="#0B3D4A"/>
+          <text x="130" y="60" text-anchor="middle" font-weight="700" font-size="11.5" fill="#fff">Operator pod</text>
+          <text x="130" y="76" text-anchor="middle" font-size="9.5" fill="#F2C48A">e.g. ingress-operator</text>
+          <text x="130" y="90" text-anchor="middle" font-size="9.5" fill="#F2C48A">has projected SA token (JWT)</text>
+
+          <line x1="240" y1="70" x2="300" y2="70" stroke="#54637A" stroke-width="2" marker-end="url(#a5)"/>
+          <text x="270" y="58" text-anchor="middle" font-size="9" fill="#54637A">presents JWT</text>
+
+          <rect x="300" y="30" width="220" height="80" rx="8" fill="#ffffff" stroke="#0B3D4A" stroke-width="1.5"/>
+          <text x="410" y="58" text-anchor="middle" font-weight="700" font-size="11.5" fill="#0B3D4A">AWS STS</text>
+          <text x="410" y="74" text-anchor="middle" font-size="9.5" fill="#54637A">AssumeRoleWithWebIdentity</text>
+          <text x="410" y="90" text-anchor="middle" font-size="9.5" fill="#54637A">validates against OIDC issuer</text>
+
+          <line x1="410" y1="110" x2="410" y2="150" stroke="#54637A" stroke-width="2" marker-end="url(#a5)"/>
+          <text x="428" y="134" font-size="9" fill="#54637A">checks JWKS</text>
+
+          <rect x="300" y="150" width="220" height="70" rx="8" fill="#F7F4EF" stroke="#54637A" stroke-dasharray="4 3"/>
+          <text x="410" y="176" text-anchor="middle" font-weight="700" font-size="11" fill="#0B3D4A">Cluster OIDC provider</text>
+          <text x="410" y="192" text-anchor="middle" font-size="9.5" fill="#54637A">public JWKS hosted in S3</text>
+          <text x="410" y="206" text-anchor="middle" font-size="9.5" fill="#54637A">unique per cluster</text>
+
+          <line x1="520" y1="70" x2="580" y2="70" stroke="#C47B2D" stroke-width="2" marker-end="url(#a5amber)"/>
+          <text x="550" y="58" text-anchor="middle" font-size="9" fill="#A6641F">issues</text>
+
+          <rect x="580" y="30" width="220" height="80" rx="8" fill="#C47B2D"/>
+          <text x="690" y="58" text-anchor="middle" font-weight="700" font-size="11.5" fill="#fff">Temp credentials</text>
+          <text x="690" y="74" text-anchor="middle" font-size="9.5" fill="#FCE7CF">~1 hour lifetime</text>
+          <text x="690" y="90" text-anchor="middle" font-size="9.5" fill="#FCE7CF">scoped to operator's policy</text>
+
+          <line x1="690" y1="110" x2="690" y2="150" stroke="#C47B2D" stroke-width="2" marker-end="url(#a5amber)"/>
+
+          <rect x="580" y="150" width="220" height="70" rx="8" fill="#ffffff" stroke="#C47B2D" stroke-width="1.5"/>
+          <text x="690" y="176" text-anchor="middle" font-weight="700" font-size="11" fill="#A6641F">AWS API calls</text>
+          <text x="690" y="192" text-anchor="middle" font-size="9.5" fill="#54637A">e.g. ELB, EC2, Route 53</text>
+          <text x="690" y="206" text-anchor="middle" font-size="9.5" fill="#54637A">least-privilege, this operator only</text>
+          </g>
+          <defs>
+            <marker id="a5" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#54637A"/></marker>
+            <marker id="a5amber" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#C47B2D"/></marker>
+          </defs>
+        </svg>
+        <figcaption>An operator's projected service-account token is exchanged for AWS credentials via <code>AssumeRoleWithWebIdentity</code>, validated against the cluster's own OIDC provider — no static secret ever leaves the cluster.</figcaption>
+      </figure>
+
+      <details class="ssme">
+        <summary><span class="badge-ssme">SSME depth</span>How the OIDC provider and trust policy actually connect</summary>
+        <div class="ssme-body">
+          <p>Each cluster gets a unique OIDC configuration: a public/private key pair for signing Kubernetes service-account tokens, and a discovery document + JWKS published to a (public, read-only) S3 location. Each operator role's IAM trust policy names that specific OIDC provider ARN as a trusted identity provider, and further restricts the trust to one specific <code>sub</code> claim value corresponding to the exact namespace/service-account pair for that operator (e.g. <code>system:serviceaccount:openshift-ingress-operator:ingress-operator</code>). When the operator's pod calls STS with its projected token, STS fetches the OIDC provider's public keys from S3, verifies the JWT signature, checks the <code>sub</code>/audience claims against the trust policy condition, and only then issues temporary credentials scoped to whatever policy is attached to that role. This is exactly why OIDC config deletion or corruption is catastrophic — see <a href="#day2">Limited support</a> below.</p>
+        </div>
+      </details>
+
+      <h3 id="ocm-roles">ocm-role and user-role</h3>
+      <p>Two additional roles connect a customer's AWS account to their Red Hat identity in OpenShift Cluster Manager, independent of any specific cluster:</p>
+      <ul>
+        <li><strong><code>ocm-role</code>:</strong> grants OCM permission to act within the AWS account on the customer's behalf (e.g., to create the roles and resources ROSA needs). Comes in "admin" and "basic" variants with different scopes.</li>
+        <li><strong><code>user-role</code>:</strong> links a specific Red Hat user identity to the AWS account, which OCM uses to determine cluster ownership and access for that user.</li>
+      </ul>
+      <p>These are created once (<code>rosa create ocm-role</code>, <code>rosa create user-role</code>) and are a prerequisite for OCM-driven cluster creation, separate from the account-wide and operator roles described above.</p>
+
+      <h3 id="iam-workflow">End-to-end creation workflow</h3>
+      <ol class="steps">
+        <li><strong>Link the AWS account to OCM.</strong> Create <code>ocm-role</code> and <code>user-role</code> once, so OCM can operate in the account under the customer's identity.</li>
+        <li><strong>Create account-wide roles.</strong> <code>rosa create account-roles</code> creates the Installer, Support, and Worker roles with their AWS-managed policies attached.</li>
+        <li><strong>Create an OIDC config.</strong> <code>rosa create oidc-config</code> provisions a new OIDC provider (signing keys + JWKS in S3) unique to the cluster(s) that will use it.</li>
+        <li><strong>Create operator roles.</strong> <code>rosa create operator-roles --hosted-cp</code> creates the per-cluster operator roles, with trust policies pointing at the OIDC provider from step 3.</li>
+        <li><strong>Create the cluster.</strong> <code>rosa create cluster --hosted-cp</code> (or OCM/console equivalent) provisions the HostedCluster; every in-cluster operator authenticates via STS + OIDC as described above from first boot onward.</li>
+      </ol>
+    </section>
+
+    <!-- ======================= DAY 2 ======================= -->
+    <section class="doc-section" id="day2">
+      <div class="section-kicker">Operations</div>
+      <h2>Day-2 operations</h2>
+      <div class="section-divider"></div>
+
+      <div class="one-sentence">
+        <span class="tag">1-sentence</span>
+        <p>Running a ROSA HCP cluster day-to-day means independently managing control-plane and node-pool upgrades, sizing autoscaling policies, and knowing the handful of advanced networking/security capabilities and limited-support triggers unique to the hosted model.</p>
+      </div>
+
+      <h3>Independent control plane and node pool upgrades</h3>
+      <p>Because the control plane and node pools are architecturally decoupled (see <a href="#invariants">invariants</a>), they're upgraded as separate operations:</p>
+      <ul>
+        <li><strong>Control plane upgrade:</strong> moves the hosted control plane to a new OpenShift version. Node pools keep running their current version until upgraded separately, within a supported version skew.</li>
+        <li><strong>Node pool upgrade:</strong> moves one specific node pool's workers to a new version — can be done pool by pool, letting you roll upgrades gradually across AZs/pools instead of an all-at-once worker-fleet cutover.</li>
+      </ul>
+      <div class="note">
+        <span class="note-label">Mandatory upgrades</span>
+        <p>Red Hat schedules <strong>mandatory upgrades</strong> for clusters approaching end-of-life OpenShift versions or requiring critical security fixes. Customers get advance notice and a window to self-upgrade before Red Hat enforces the update, but unlike optional upgrades, these cannot be indefinitely deferred.</p>
+      </div>
+
+      <h3>Autoscaling node pools</h3>
+      <p>Each node pool can be configured with autoscaling bounds (minimum/maximum replica count) so the cluster autoscaler grows or shrinks that specific pool based on scheduling pressure — independently from every other node pool. Because pools are single-AZ, autoscaling policy is naturally an AZ-by-AZ decision, and different pools can use different instance types, taints, or labels for workload segmentation.</p>
+
+      <h3>Advanced networking and security capabilities</h3>
+      <div class="grid grid-3">
+        <div class="card"><h4>Private clusters</h4><p>API server has no public endpoint; reachable only from inside the customer's VPC/connected networks (still via PrivateLink underneath).</p></div>
+        <div class="card"><h4>Shared VPC</h4><p>Worker subnets can live in a VPC owned by a different AWS account than the cluster's, shared in via AWS Resource Access Manager — common in hub-and-spoke network designs.</p></div>
+        <div class="card"><h4>Egress-zero / restricted networks</h4><p>Clusters can be configured to avoid required outbound internet dependencies, for environments that lock down egress entirely.</p></div>
+        <div class="card"><h4>FIPS mode</h4><p>Clusters can be provisioned to use FIPS 140-2/3 validated cryptographic modules for regulated environments.</p></div>
+        <div class="card"><h4>Customer-managed KMS keys</h4><p>Etcd (and optionally EBS volume) encryption at rest can use a customer-owned AWS KMS key instead of the default, giving the customer control over key lifecycle and revocation.</p></div>
+        <div class="card"><h4>DNS model differences</h4><p>Because there's no customer-account control plane, HCP's DNS footprint for API resolution differs from Classic's — worth checking current KCS guidance (see <a href="#sources">Sources</a>) before assuming Classic DNS behavior carries over.</p></div>
+      </div>
+
+      <h3>Limited support triggers</h3>
+      <p>A hosted cluster can be placed into <strong>limited support</strong> when Red Hat can no longer guarantee normal SLA-backed operation because the customer's environment has drifted from a supportable state. Two HCP-specific examples SSMEs should recognize immediately:</p>
+      <ul>
+        <li><strong>OIDC configuration issues:</strong> if the cluster's OIDC provider is deleted, modified outside of ROSA tooling, or otherwise invalidated, operators can no longer assume their AWS roles — a fleet-critical failure mode, not a cosmetic one.</li>
+        <li><strong>KMS key issues:</strong> if a customer-managed KMS key backing cluster encryption is disabled, scheduled for deletion, or has its key policy changed to deny the cluster's roles, encryption/decryption operations start failing.</li>
+      </ul>
+
+      <h3>Troubleshooting hosted control planes</h3>
+      <p>Because the control plane isn't visible inside the guest cluster, HCP-specific troubleshooting procedures exist for SREs — inspecting <code>HostedCluster</code>/<code>HostedControlPlane</code> conditions, CPO/HO logs, and control-plane-namespace pod health on the management cluster, plus HCP-aware must-gather tooling. Treat "where do I even look" as an HCP-specific skill distinct from standard in-cluster OpenShift troubleshooting, and consult current internal runbooks rather than assuming Classic procedures translate directly.</p>
+
+      <div class="warn">
+        <span class="note-label">No Classic → HCP conversion</span>
+        <p>ROSA Classic and ROSA HCP are architecturally distinct products — there is <strong>no in-place conversion path</strong> from one to the other. Moving a workload from Classic to HCP means creating a new HCP cluster and migrating workloads onto it; plan capacity, DNS cutover, and data migration accordingly.</p>
+      </div>
+    </section>
+
+    <!-- ======================= GETTING STARTED ======================= -->
+    <section class="doc-section" id="getting-started">
+      <div class="section-kicker">Operations</div>
+      <h2>How customers interact with ROSA HCP</h2>
+      <div class="section-divider"></div>
+
+      <div class="one-sentence">
+        <span class="tag">1-sentence</span>
+        <p>A customer prepares their AWS account and IAM roles once, then creates and manages clusters and node pools through the <code>rosa</code> CLI, OCM console, or AWS console — the same touchpoints as ROSA Classic.</p>
+      </div>
+
+      <h3>Prerequisites</h3>
+      <div class="grid grid-2">
+        <div class="card"><h4>AWS account</h4><p>An AWS account with the ROSA service enabled and sufficient service quotas (EC2, VPC, EIP, etc.) for the target cluster size.</p></div>
+        <div class="card"><h4>Red Hat account</h4><p>A Red Hat account linked via <code>ocm-role</code>/<code>user-role</code>, used for OCM authentication and cluster ownership.</p></div>
+        <div class="card"><h4>VPC and subnets</h4><p>Either bring an existing VPC with appropriately tagged private (and optionally public) subnets across multiple AZs, or let the <code>rosa</code> CLI create one for you.</p></div>
+        <div class="card"><h4>IAM roles</h4><p>Account-wide roles, an OIDC config, and operator roles as described in <a href="#iam-workflow">the STS workflow</a> — all creatable via <code>rosa</code> CLI commands ahead of cluster creation.</p></div>
+      </div>
+
+      <h3>Creating a cluster</h3>
+      <p>The two primary entry points are functionally equivalent, both backed by OCM:</p>
+      <ul>
+        <li><strong><code>rosa create cluster --hosted-cp</code></strong> — the CLI path, ideal for scripting, CI/CD, and repeatable infrastructure-as-code style provisioning.</li>
+        <li><strong>OpenShift Cluster Manager (OCM) console</strong> — a guided web UI for creating and managing clusters, including HCP-specific options (node pools, private/public API, KMS key selection) surfaced directly in the wizard.</li>
+      </ul>
+
+      <h3>Machine pools / node pools</h3>
+      <p>Post-creation, day-to-day worker capacity is managed as <strong>machine pools</strong> (the customer-facing term for the underlying <code>NodePool</code> objects covered in <a href="#key-objects">Key objects</a>). Each machine pool has its own instance type, single AZ, replica count or autoscaling range, labels/taints, and can be upgraded to a new OpenShift version independently of the control plane and of other pools.</p>
+    </section>
+
+    <!-- ======================= HYPERFLEET ======================= -->
+    <section class="doc-section" id="hyperfleet">
+      <div class="section-kicker">Context</div>
+      <h2>Relationship to HyperFleet</h2>
+      <div class="section-divider"></div>
+
+      <div class="one-sentence">
+        <span class="tag">1-sentence</span>
+        <p>HyperFleet is a future regional redesign of the infrastructure that <em>hosts</em> ROSA HCP clusters — it keeps the same HyperShift control-plane model this guide describes, but reorganizes where and how Red Hat runs the management/resource-cluster layer underneath it.</p>
+      </div>
+
+      <p>Everything in this guide — HostedCluster, HostedControlPlane, NodePool, the HyperShift Operator, Konnectivity, STS/OIDC — describes the ROSA HCP architecture <strong>as it runs today</strong>, on Red Hat's current management-cluster topology. <strong>HyperFleet</strong> is a separate, forward-looking initiative to regionalize that hosting layer — reworking how Resource Clusters (RC), Management Clusters (MC), and the control APIs in front of them are distributed and scaled by region.</p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 900 220" role="img" aria-labelledby="diagTitle6">
+          <title id="diagTitle6">Today vs HyperFleet framing</title>
+          <g font-family="IBM Plex Sans">
+          <rect x="20" y="20" width="390" height="170" rx="10" fill="#F7F4EF" stroke="#0B3D4A" stroke-width="1.5"/>
+          <text x="215" y="46" text-anchor="middle" font-weight="700" font-size="13" fill="#0B3D4A">TODAY — ROSA HCP</text>
+          <text x="215" y="70" text-anchor="middle" font-size="10.5" fill="#54637A">Current Red Hat management-cluster</text>
+          <text x="215" y="86" text-anchor="middle" font-size="10.5" fill="#54637A">topology, this guide's subject</text>
+          <rect x="45" y="102" width="340" height="66" rx="6" fill="#0B3D4A" fill-opacity=".08" stroke="#0B3D4A" stroke-opacity=".4"/>
+          <text x="215" y="126" text-anchor="middle" font-size="10" fill="#0B3D4A" font-weight="700">HyperShift model: HC / HCP / NodePool</text>
+          <text x="215" y="144" text-anchor="middle" font-size="9.5" fill="#54637A">on today's SC/MC placement + scheduling</text>
+          <text x="215" y="158" text-anchor="middle" font-size="9.5" fill="#54637A">exactly as described in this guide</text>
+
+          <rect x="490" y="20" width="390" height="170" rx="10" fill="#F7F4EF" stroke="#C47B2D" stroke-width="1.5"/>
+          <text x="685" y="46" text-anchor="middle" font-weight="700" font-size="13" fill="#A6641F">FUTURE — HyperFleet</text>
+          <text x="685" y="70" text-anchor="middle" font-size="10.5" fill="#54637A">Regional redesign of the hosting layer</text>
+          <text x="685" y="86" text-anchor="middle" font-size="10.5" fill="#54637A">(separate companion guide)</text>
+          <rect x="515" y="102" width="340" height="66" rx="6" fill="#C47B2D" fill-opacity=".12" stroke="#C47B2D"/>
+          <text x="685" y="126" text-anchor="middle" font-size="10" fill="#A6641F" font-weight="700">Same HyperShift model, kept as-is</text>
+          <text x="685" y="144" text-anchor="middle" font-size="9.5" fill="#54637A">Regionalized RC / MC / control API layer</text>
+          <text x="685" y="158" text-anchor="middle" font-size="9.5" fill="#54637A">underneath it</text>
+
+          <line x1="410" y1="105" x2="490" y2="105" stroke="#54637A" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#a6)"/>
+          </g>
+          <defs><marker id="a6" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#54637A"/></marker></defs>
+        </svg>
+        <figcaption>HyperFleet evolves <b>where and how</b> ROSA HCP is hosted regionally — it does not replace the HostedCluster/HostedControlPlane/NodePool model this guide covers.</figcaption>
+      </figure>
+
+      <ul>
+        <li><strong>Today:</strong> ROSA HCP runs on Red Hat's current management infrastructure topology — the SC/MC placement and scheduling model this guide describes throughout.</li>
+        <li><strong>HyperFleet keeps the HCP model:</strong> HyperShift's HostedCluster/HostedControlPlane/NodePool objects and operators are not being replaced — HyperFleet is about regionalizing the Resource Cluster (RC), Management Cluster (MC), and control-plane API layer that hosts them.</li>
+        <li><strong>Not the same document:</strong> for the regional redesign itself, its motivations, and its target architecture, see the companion <strong>HyperFleet Architecture Guide</strong> — this document intentionally stays scoped to the current, in-production ROSA HCP model.</li>
+      </ul>
+    </section>
+
+    <!-- ======================= GLOSSARY ======================= -->
+    <section class="doc-section" id="glossary">
+      <div class="section-kicker">Reference</div>
+      <h2>Glossary</h2>
+      <div class="section-divider"></div>
+
+      <dl class="glossary">
+        <div><dt>ROSA</dt><dd>Red Hat OpenShift Service on AWS — the managed OpenShift product family covered by this guide.</dd></div>
+        <div><dt>ROSA HCP</dt><dd>ROSA with Hosted Control Planes — the flavor of ROSA where the control plane runs in Red Hat's AWS account, decoupled from customer workers.</dd></div>
+        <div><dt>ROSA Classic</dt><dd>The original ROSA flavor, where the control plane runs on dedicated master nodes inside the customer's own AWS account.</dd></div>
+        <div><dt>OCP</dt><dd>OpenShift Container Platform — the underlying Kubernetes distribution that ROSA is built on.</dd></div>
+        <div><dt>OCM</dt><dd>OpenShift Cluster Manager — Red Hat's control-plane service and console for creating/managing OpenShift clusters, including ROSA.</dd></div>
+        <div><dt>HyperShift</dt><dd>The upstream OpenShift project/technology that decouples control plane from data plane, running the control plane as pods on a management cluster. ROSA HCP is built on it.</dd></div>
+        <div><dt>Management Cluster (MC)</dt><dd>A Red Hat-operated OpenShift cluster that hosts many other clusters' control planes as pods.</dd></div>
+        <div><dt>Guest / Hosted Cluster</dt><dd>The customer-facing OpenShift cluster whose control plane is hosted remotely and whose workers run elsewhere (the customer VPC, for ROSA HCP).</dd></div>
+        <div><dt>HostedCluster (HC)</dt><dd>The top-level custom resource on the MC describing a hosted cluster's desired state.</dd></div>
+        <div><dt>HostedControlPlane (HCP)</dt><dd>The custom resource that drives deployment of one hosted cluster's actual control-plane components.</dd></div>
+        <div><dt>NodePool (NP)</dt><dd>A custom resource describing one pool of worker machines for a hosted cluster (also surfaced to customers as a "machine pool").</dd></div>
+        <div><dt>HyperShift Operator (HO)</dt><dd>Cluster-scoped operator on the MC that reconciles HostedClusters/NodePools fleet-wide and manages scheduling of hosted control planes.</dd></div>
+        <div><dt>Control Plane Operator (CPO)</dt><dd>Per-hosted-cluster operator that reconciles the individual control-plane components inside one control-plane namespace.</dd></div>
+        <div><dt>PKI Operator</dt><dd>Per-hosted-cluster operator that manages certificate issuance/rotation and break-glass signing authorities for the control plane.</dd></div>
+        <div><dt>Ignition Server</dt><dd>Per-hosted-cluster service that serves Ignition configuration to booting worker nodes.</dd></div>
+        <div><dt>Konnectivity</dt><dd>The Kubernetes network proxy used to let control-plane components reach node-local endpoints across the MC/guest network boundary via an outbound-only tunnel.</dd></div>
+        <div><dt>CAPI</dt><dd>Cluster API — the upstream Kubernetes project used by HyperShift to provision and manage worker machines (via its AWS provider, for ROSA HCP).</dd></div>
+        <div><dt>STS</dt><dd>AWS Security Token Service — issues short-lived temporary AWS credentials; the exclusive credential mechanism used by ROSA HCP.</dd></div>
+        <div><dt>IAM</dt><dd>AWS Identity and Access Management — the service used to define account-wide and operator roles/policies for ROSA.</dd></div>
+        <div><dt>OIDC</dt><dd>OpenID Connect — the identity protocol used to let Kubernetes service accounts prove their identity to AWS STS without long-lived secrets.</dd></div>
+        <div><dt>JWKS</dt><dd>JSON Web Key Set — the published set of public keys (hosted in S3, per cluster) that AWS STS uses to validate a cluster's service-account tokens.</dd></div>
+        <div><dt>PrivateLink</dt><dd>An AWS networking service that exposes a service across account/VPC boundaries without traversing the public internet; used for all customer↔hosted-control-plane traffic in ROSA HCP.</dd></div>
+        <div><dt>Shared VPC</dt><dd>A networking pattern where subnets from a VPC in one AWS account are shared into another account via AWS Resource Access Manager (RAM), letting a cluster's workers live in centrally managed network infrastructure.</dd></div>
+        <div><dt>KMS</dt><dd>AWS Key Management Service — used for encryption-at-rest keys, optionally customer-managed, for etcd/volume encryption.</dd></div>
+        <div><dt>FIPS</dt><dd>Federal Information Processing Standards — a set of US government cryptographic module validation standards, optionally enabled on ROSA clusters.</dd></div>
+        <div><dt>SLA</dt><dd>Service Level Agreement — Red Hat's committed availability target for the hosted control plane (99.95%).</dd></div>
+        <div><dt>HyperFleet</dt><dd>Red Hat's forward-looking initiative to regionalize the infrastructure that hosts ROSA HCP (and other HyperShift-based products), without changing the HyperShift control-plane model itself.</dd></div>
+        <div><dt>SSME</dt><dd>Senior Site (or Software) Managed Engineer / senior support engineering role — the deep-expertise audience tier this guide's SSME-depth sections target.</dd></div>
+      </dl>
+    </section>
+
+    <!-- ======================= SOURCES ======================= -->
+    <section class="doc-section" id="sources">
+      <div class="section-kicker">Reference</div>
+      <h2>Sources</h2>
+      <div class="section-divider"></div>
+      <p>This guide synthesizes public Red Hat and AWS documentation. For anything customer-facing or support-critical, always verify against the current published version of these sources rather than relying solely on this document.</p>
+
+      <ul class="sources">
+        <li>
+          <span class="src-title">openshift/hypershift (upstream project &amp; docs)</span>
+          <span class="src-meta">github.com/openshift/hypershift — architecture docs, API types (HostedCluster, HostedControlPlane, NodePool), and operator source for the underlying HyperShift technology.</span>
+        </li>
+        <li>
+          <span class="src-title">Red Hat OpenShift Documentation — ROSA Architecture</span>
+          <span class="src-meta">docs.openshift.com — <code>rosa_architecture</code> guide: architecture models, control-plane placement, and Classic vs. HCP structural comparisons.</span>
+        </li>
+        <li>
+          <span class="src-title">Red Hat OpenShift Documentation — ROSA with HCP</span>
+          <span class="src-meta">docs.openshift.com — <code>rosa_hcp</code> guide: cluster creation, IAM/STS setup (account roles, operator roles, OIDC config), and HCP-specific day-2 operations.</span>
+        </li>
+        <li>
+          <span class="src-title">Red Hat Knowledgebase (KCS) — ROSA capability matrix</span>
+          <span class="src-meta">access.redhat.com — feature/capability support matrix distinguishing ROSA Classic and ROSA HCP support for private clusters, Shared VPC, FIPS, KMS, and related capabilities.</span>
+        </li>
+        <li>
+          <span class="src-title">Red Hat Knowledgebase (KCS) — ROSA HCP DNS articles</span>
+          <span class="src-meta">access.redhat.com — guidance on DNS resolution and record differences for ROSA HCP clusters versus ROSA Classic.</span>
+        </li>
+        <li>
+          <span class="src-title">AWS Documentation — IAM managed policies for ROSA</span>
+          <span class="src-meta">docs.aws.amazon.com — reference for AWS-managed ROSA IAM policies (ROSAInstallerPolicy, ROSAWorkerInstancePolicy, ROSASRESupportPolicy, and related operator policies) and their permissions.</span>
+        </li>
+      </ul>
+
+      <a class="totop" href="#overview">↑ Back to top of guide</a>
+    </section>
+
+  </main>
+</div>
+
+<footer>
+  <div class="footer-inner">
+    <p><strong>ROSA with Hosted Control Planes — Architecture Guide.</strong> Internal engineering reference. Scoped to today's production ROSA HCP architecture; see the companion HyperFleet Architecture Guide for the regional hosting-layer redesign.</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var tocToggle = document.getElementById('tocToggle');
+  var tocWrap = document.getElementById('tocWrap');
+  if(tocToggle){
+    tocToggle.addEventListener('click', function(){
+      var open = tocWrap.classList.toggle('open');
+      tocToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  }
+
+  var links = Array.prototype.slice.call(document.querySelectorAll('nav.toc a'));
+  var sections = links.map(function(a){
+    return document.getElementById(a.getAttribute('href').slice(1));
+  }).filter(Boolean);
+
+  if('IntersectionObserver' in window && sections.length){
+    var byId = {};
+    links.forEach(function(a){ byId[a.getAttribute('href').slice(1)] = a; });
+
+    var observer = new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){
+        var link = byId[entry.target.id];
+        if(!link) return;
+        if(entry.isIntersecting){
+          links.forEach(function(l){ l.classList.remove('active'); });
+          link.classList.add('active');
+        }
+      });
+    }, { rootMargin: '-15% 0px -70% 0px', threshold: 0 });
+
+    sections.forEach(function(s){ observer.observe(s); });
+  }
+})();
+</script>
+</body>
+</html>

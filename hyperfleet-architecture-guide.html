@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ROSA HyperFleet — Architecture Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600;8..60,700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --teal:#0B3D4A;
+    --teal-2:#0e4d5e;
+    --teal-3:#124f61;
+    --teal-tint:#e7eef0;
+    --amber:#C47B2D;
+    --amber-tint:#f5e6d3;
+    --cream:#F7F4EF;
+    --paper:#FFFFFF;
+    --ink:#1A2332;
+    --muted:#5b6570;
+    --line:#e2dcd1;
+    --line-strong:#c9c1b2;
+    --sidebar-w:300px;
+    --code-bg:#0f2a33;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--cream);
+    color:var(--ink);
+    font-family:"Source Serif 4", Georgia, serif;
+    font-size:17px;
+    line-height:1.7;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,h4,.ui,.nav-title,summary,.pill,.kicker,th,.diagram text,.tag,button,label.toc-toggle-label{
+    font-family:"IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  }
+  a{color:var(--teal-2);text-decoration:none;border-bottom:1px solid rgba(11,61,74,0.25);}
+  a:hover{border-bottom-color:var(--teal-2);}
+
+  /* ---------- Layout shell ---------- */
+  .shell{display:flex;min-height:100vh;}
+  .toc{
+    width:var(--sidebar-w);
+    flex-shrink:0;
+    background:var(--teal);
+    color:var(--cream);
+    position:fixed;
+    top:0;left:0;bottom:0;
+    overflow-y:auto;
+    padding:1.6rem 1.3rem 3rem 1.3rem;
+    z-index:20;
+    border-right:1px solid rgba(0,0,0,0.15);
+  }
+  .toc::-webkit-scrollbar{width:8px;}
+  .toc::-webkit-scrollbar-thumb{background:rgba(247,244,239,0.25);border-radius:4px;}
+  .toc .brand{
+    display:flex;align-items:center;gap:.6rem;
+    margin-bottom:1.4rem;padding-bottom:1.2rem;
+    border-bottom:1px solid rgba(247,244,239,0.18);
+  }
+  .toc .brand .mark{
+    width:34px;height:34px;border-radius:8px;background:var(--amber);
+    display:flex;align-items:center;justify-content:center;
+    font-weight:700;color:var(--teal);font-size:15px;flex-shrink:0;
+  }
+  .toc .brand .name{font-size:.95rem;font-weight:600;line-height:1.25;letter-spacing:.2px;}
+  .toc .brand .name small{display:block;font-weight:400;opacity:.75;font-size:.72rem;letter-spacing:.4px;text-transform:uppercase;margin-top:.15rem;}
+  .toc nav .group-label{
+    font-size:.68rem;letter-spacing:.09em;text-transform:uppercase;
+    color:var(--amber-tint);opacity:.85;margin:1.35rem 0 .5rem;font-weight:600;
+  }
+  .toc nav .group-label:first-of-type{margin-top:0;}
+  .toc a{
+    display:block;color:rgba(247,244,239,0.88);
+    border-bottom:none;padding:.32rem .1rem;font-size:.88rem;
+    border-left:2px solid transparent;padding-left:.6rem;margin-left:-.6rem;
+    border-radius:0 4px 4px 0;
+    transition:background .12s, color .12s, border-color .12s;
+  }
+  .toc a:hover{background:rgba(247,244,239,0.08);color:#fff;}
+  .toc a.active{border-left-color:var(--amber);background:rgba(247,244,239,0.1);color:#fff;font-weight:500;}
+  .toc .toc-foot{margin-top:1.8rem;padding-top:1rem;border-top:1px solid rgba(247,244,239,0.18);font-size:.74rem;opacity:.7;}
+
+  main{margin-left:var(--sidebar-w);flex:1;min-width:0;padding:0 0 6rem;}
+  .content{max-width:920px;margin:0 auto;padding:0 3.2rem;}
+
+  /* ---------- Hero ---------- */
+  .hero{
+    background:linear-gradient(155deg, var(--teal) 0%, #0e4a58 55%, #103f4d 100%);
+    color:var(--cream);
+    padding:4.2rem 0 3.4rem;
+    margin-bottom:0;
+  }
+  .hero .content{padding:0 3.2rem;}
+  .hero .kicker{
+    display:inline-flex;align-items:center;gap:.5rem;
+    color:var(--amber-tint);background:rgba(196,123,45,0.22);
+    border:1px solid rgba(196,123,45,0.5);
+    padding:.3rem .7rem;border-radius:20px;font-size:.72rem;
+    letter-spacing:.08em;text-transform:uppercase;font-weight:600;margin-bottom:1.3rem;
+  }
+  .hero h1{font-size:2.5rem;line-height:1.15;margin:0 0 .8rem;font-weight:700;letter-spacing:-.01em;}
+  .hero p.dek{font-family:"Source Serif 4", serif;font-size:1.18rem;color:rgba(247,244,239,0.88);max-width:680px;margin:0 0 1.6rem;}
+  .hero .metaline{display:flex;flex-wrap:wrap;gap:1.6rem;font-size:.85rem;color:rgba(247,244,239,0.7);}
+  .hero .metaline strong{color:var(--cream);font-weight:600;}
+
+  /* ---------- Sections ---------- */
+  section.doc-section{padding:3.2rem 0 0;border-bottom:1px solid var(--line);}
+  section.doc-section:last-of-type{border-bottom:none;}
+  section.doc-section > .content > h2:first-of-type{margin-top:0;}
+  h2{
+    font-size:1.7rem;color:var(--teal);font-weight:700;letter-spacing:-.01em;
+    margin:0 0 .3rem;display:flex;align-items:baseline;gap:.6rem;
+  }
+  h2 .num{color:var(--amber);font-size:1.05rem;font-weight:600;font-family:"IBM Plex Sans";}
+  .section-sub{color:var(--muted);font-size:.98rem;margin:0 0 1.6rem;font-family:"IBM Plex Sans";}
+  h3{font-size:1.22rem;color:var(--teal);font-weight:600;margin:2.1rem 0 .7rem;letter-spacing:-.005em;}
+  h4{font-size:1.02rem;color:var(--teal-2);font-weight:600;margin:1.4rem 0 .5rem;}
+  p{margin:0 0 1rem;}
+  ul,ol{margin:0 0 1.1rem;padding-left:1.35rem;}
+  li{margin-bottom:.42rem;}
+  strong{color:var(--ink);font-weight:600;}
+  code, .mono{
+    font-family:"IBM Plex Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+    background:var(--teal-tint);color:var(--teal);
+    padding:.12em .38em;border-radius:4px;font-size:.86em;
+    border:1px solid rgba(11,61,74,0.1);
+  }
+  pre{
+    background:var(--code-bg);color:#dfeff0;padding:1rem 1.2rem;border-radius:8px;
+    overflow-x:auto;font-family:"IBM Plex Mono", Menlo, Consolas, monospace;font-size:.83rem;line-height:1.6;
+    margin:1rem 0 1.4rem;
+  }
+  pre code{background:none;border:none;color:inherit;padding:0;}
+
+  /* Novice callout */
+  .lede{
+    display:flex;gap:.9rem;align-items:flex-start;
+    background:var(--amber-tint);border:1px solid rgba(196,123,45,0.35);
+    border-left:4px solid var(--amber);
+    border-radius:6px;padding:1rem 1.2rem;margin:0 0 1.8rem;
+  }
+  .lede .icon{
+    flex-shrink:0;width:26px;height:26px;border-radius:50%;background:var(--amber);
+    color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;
+    font-size:.85rem;font-family:"IBM Plex Sans";margin-top:.15rem;
+  }
+  .lede .body{font-family:"IBM Plex Sans";font-size:.96rem;color:var(--ink);}
+  .lede .label{display:block;font-size:.68rem;text-transform:uppercase;letter-spacing:.09em;color:var(--amber);font-weight:700;margin-bottom:.25rem;}
+
+  /* SSME details */
+  details.ssme{
+    margin:1.6rem 0;border:1px solid var(--teal);border-radius:8px;overflow:hidden;background:var(--paper);
+  }
+  details.ssme summary{
+    cursor:pointer;list-style:none;background:var(--teal);color:var(--cream);
+    padding:.7rem 1.1rem;font-weight:600;font-size:.88rem;display:flex;align-items:center;gap:.55rem;
+    letter-spacing:.01em;
+  }
+  details.ssme summary::-webkit-details-marker{display:none;}
+  details.ssme summary::before{
+    content:"▸";display:inline-block;transition:transform .15s;color:var(--amber);font-size:.8rem;
+  }
+  details.ssme[open] summary::before{transform:rotate(90deg);}
+  details.ssme summary .tag{
+    background:var(--amber);color:var(--teal);font-size:.65rem;text-transform:uppercase;
+    letter-spacing:.07em;padding:.16em .55em;border-radius:3px;font-weight:700;margin-left:auto;
+  }
+  details.ssme .ssme-body{padding:1rem 1.2rem 1.2rem;font-size:.94rem;background:#fbfaf7;}
+  details.ssme .ssme-body p:last-child, details.ssme .ssme-body ul:last-child{margin-bottom:0;}
+
+  /* Tables */
+  .table-wrap{overflow-x:auto;margin:1.3rem 0 1.8rem;border:1px solid var(--line);border-radius:8px;}
+  table{width:100%;border-collapse:collapse;font-family:"IBM Plex Sans";font-size:.87rem;background:var(--paper);}
+  th{background:var(--teal);color:var(--cream);text-align:left;padding:.6rem .85rem;font-weight:600;font-size:.78rem;letter-spacing:.02em;text-transform:uppercase;}
+  td{padding:.62rem .85rem;border-bottom:1px solid var(--line);vertical-align:top;color:var(--ink);}
+  tr:last-child td{border-bottom:none;}
+  tr:nth-child(even) td{background:rgba(11,61,74,0.025);}
+  td code{white-space:nowrap;}
+
+  /* Diagrams */
+  .diagram{
+    background:var(--paper);border:1px solid var(--line);border-radius:10px;
+    padding:1.3rem 1.1rem;margin:1.3rem 0 1.9rem;box-shadow:0 1px 3px rgba(11,61,74,0.06);
+    overflow-x:auto;
+  }
+  .diagram svg{display:block;margin:0 auto;max-width:100%;height:auto;}
+  .diagram .caption{
+    text-align:center;font-family:"IBM Plex Sans";font-size:.78rem;color:var(--muted);
+    margin-top:.7rem;letter-spacing:.01em;
+  }
+
+  /* Repo chips */
+  .repo-list{display:flex;flex-wrap:wrap;gap:.6rem;margin:0 0 1.6rem;}
+  .repo-chip{
+    font-family:"IBM Plex Mono",monospace;background:var(--teal-tint);color:var(--teal);
+    border:1px solid rgba(11,61,74,0.18);border-radius:6px;padding:.35rem .7rem;font-size:.82rem;
+  }
+
+  /* Glossary */
+  .glossary dt{font-family:"IBM Plex Sans";font-weight:700;color:var(--teal);margin-top:1rem;font-size:.95rem;}
+  .glossary dd{margin:.2rem 0 0;color:var(--ink);}
+
+  /* Anchor-target offset for sticky nav */
+  h2[id]{padding-top:.2rem;}
+  section[id]{scroll-margin-top:1rem;}
+
+  /* Footer */
+  footer.doc-footer{
+    background:var(--teal);color:rgba(247,244,239,0.75);padding:2.2rem 0;margin-top:0;
+  }
+  footer.doc-footer .content{padding:0 3.2rem;font-family:"IBM Plex Sans";font-size:.82rem;}
+  footer.doc-footer strong{color:var(--cream);}
+
+  /* Mobile TOC toggle */
+  .toc-toggle-checkbox{display:none;}
+  label.toc-toggle-label{
+    display:none;position:fixed;top:14px;left:14px;z-index:30;
+    background:var(--teal);color:var(--cream);border:1px solid rgba(247,244,239,0.3);
+    padding:.5rem .8rem;border-radius:6px;font-size:.82rem;font-weight:600;cursor:pointer;
+    box-shadow:0 2px 8px rgba(0,0,0,0.25);
+  }
+  .backdrop{display:none;position:fixed;inset:0;background:rgba(10,20,25,0.45);z-index:15;}
+
+  @media (max-width:980px){
+    .toc{transform:translateX(-100%);transition:transform .22s ease;box-shadow:4px 0 16px rgba(0,0,0,0.25);}
+    main{margin-left:0;}
+    label.toc-toggle-label{display:block;}
+    .toc-toggle-checkbox:checked ~ label.toc-toggle-label{left:calc(var(--sidebar-w) + 14px);}
+    .toc-toggle-checkbox:checked ~ .toc{transform:translateX(0);}
+    .toc-toggle-checkbox:checked ~ .backdrop{display:block;}
+    .content{padding:0 1.4rem;}
+    .hero .content{padding:0 1.4rem;}
+    footer.doc-footer .content{padding:0 1.4rem;}
+    .hero h1{font-size:1.9rem;}
+  }
+  @media (max-width:560px){
+    body{font-size:16px;}
+    .hero{padding:4.6rem 0 2.4rem;}
+  }
+</style>
+</head>
+<body>
+
+<input type="checkbox" id="toc-toggle" class="toc-toggle-checkbox">
+<label for="toc-toggle" class="toc-toggle-label">☰&nbsp; Menu</label>
+<label for="toc-toggle" class="backdrop"></label>
+
+<div class="shell">
+  <nav class="toc" aria-label="Table of contents">
+    <div class="brand">
+      <div class="mark">HF</div>
+      <div class="name">ROSA HyperFleet<small>Architecture Guide</small></div>
+    </div>
+    <nav>
+      <div class="group-label">Foundations</div>
+      <a href="#positioning">1. What Is HyperFleet</a>
+      <a href="#glance">2. Architecture at a Glance</a>
+      <a href="#layers">3. Three Layers per Region</a>
+
+      <div class="group-label">Platform Mechanics</div>
+      <a href="#accounts">4. Accounts &amp; Provisioning</a>
+      <a href="#bootstrap">5. Bootstrap &amp; GitOps</a>
+      <a href="#control-plane">6. Day-to-Day Control Plane</a>
+      <a href="#identity">7. Identity, DNS &amp; OIDC</a>
+
+      <div class="group-label">Operations</div>
+      <a href="#observability">8. Observability</a>
+      <a href="#security">9. Security &amp; Operational Access</a>
+      <a href="#testing">10. Testing, DR &amp; Process</a>
+
+      <div class="group-label">Reference</div>
+      <a href="#repos">11. Repository Map</a>
+      <a href="#glossary">12. Glossary</a>
+      <a href="#sources">13. Sources</a>
+    </nav>
+    <div class="toc-foot">Internal Red Hat engineering reference.<br>Not for external distribution.</div>
+  </nav>
+
+  <main>
+    <header class="hero">
+      <div class="content">
+        <span class="kicker">● Internal Architecture Briefing</span>
+        <h1>ROSA HyperFleet</h1>
+        <p class="dek">A regionally-distributed re-platforming of ROSA Hosted Control Planes — built for reliability, reduced central dependence, and low-latency regional APIs. This guide walks from first principles through SSME-level implementation detail.</p>
+        <div class="metaline">
+          <span><strong>Audience:</strong> New engineers → SSMEs</span>
+          <span><strong>Scope:</strong> ROSA HCP only</span>
+          <span><strong>Status:</strong> Actively evolving platform</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ============================================================ -->
+    <!-- 1. POSITIONING -->
+    <!-- ============================================================ -->
+    <section class="doc-section" id="positioning">
+      <div class="content">
+        <h2><span class="num">01</span> What Is HyperFleet</h2>
+        <p class="section-sub">Positioning, goals, and scope relative to today's ROSA HCP</p>
+
+        <div class="lede">
+          <div class="icon">i</div>
+          <div class="body"><span class="label">In one sentence</span>
+          HyperFleet is a redesign of how ROSA HCP clusters are provisioned and operated: instead of leaning on a small number of centralized, global Red Hat services, each AWS region gets its own self-sufficient set of platform infrastructure — making clusters more resilient and faster to talk to.</div>
+        </div>
+
+        <h3>Why HyperFleet exists</h3>
+        <p>ROSA HCP today already gives customers a hosted control plane using HyperShift — the control plane components (etcd, kube-apiserver, controllers) run as pods on Red Hat-managed infrastructure, while the customer's worker nodes run in the customer's own AWS account. That part is not changing.</p>
+        <p>What <em>is</em> changing is everything <em>around</em> that control plane: the services that create clusters, keep track of their desired state, route API traffic, observe them, and let SREs operate them. Today, much of that surrounding machinery is centralized — a relatively small number of global or near-global services that every region and every cluster ultimately depends on. That concentration creates three problems HyperFleet is designed to solve:</p>
+        <ul>
+          <li><strong>Reliability / blast radius.</strong> A problem in a centralized global service can ripple across every region and every customer at once. HyperFleet contains failures within a region.</li>
+          <li><strong>Central Red Hat dependencies.</strong> Provisioning and day-2 operations for a cluster in <code>us-west-2</code> shouldn't have to round-trip through infrastructure that lives somewhere else entirely. HyperFleet pushes the machinery that clusters actually depend on out into the region where those clusters live.</li>
+          <li><strong>Latency.</strong> API calls, console traffic, and control-plane operations for a regional customer should hit a regional endpoint, not a single global one that may be many milliseconds (or an ocean) away.</li>
+        </ul>
+
+        <h3>Scope: ROSA HCP only</h3>
+        <p>HyperFleet is scoped strictly to <strong>ROSA HCP</strong> (Hosted Control Planes). It does not touch:</p>
+        <ul>
+          <li><strong>ROSA Classic</strong> — self-managed-topology ROSA clusters with a traditional, customer-hosted control plane.</li>
+          <li><strong>OSD (OpenShift Dedicated)</strong> — Red Hat-managed clusters on other clouds/topologies outside the ROSA HCP fleet.</li>
+        </ul>
+        <p>Within ROSA HCP, HyperFleet is the intended <em>destination</em> for the entire fleet: every ROSA HCP cluster is expected to eventually run on HyperFleet infrastructure. It is a re-platforming of the fleet-management substrate, not a one-off regional experiment.</p>
+
+        <h3>Today's ROSA HCP vs. the HyperFleet platform</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Aspect</th><th>ROSA HCP today</th><th>ROSA HyperFleet</th></tr></thead>
+            <tbody>
+              <tr><td>Control plane technology</td><td>HyperShift Hosted Control Planes</td><td>Same — HyperShift is unchanged</td></tr>
+              <tr><td>Where Management Clusters live</td><td>A small number of centralized management clusters</td><td>One or more Management Clusters <em>per region</em></td></tr>
+              <tr><td>Source of truth for desired cluster state</td><td>Centralized provisioning services</td><td>Per-region <strong>CLM</strong> database (regional source of truth)</td></tr>
+              <tr><td>Customer-facing API surface</td><td>Global API endpoint</td><td>Regional API Gateway per region, SigV4-authenticated</td></tr>
+              <tr><td>GitOps / config delivery</td><td>Mixed, centrally managed</td><td>ArgoCD + kube-applier per Regional/Management Cluster, applied via an ApplicationSet matrix</td></tr>
+              <tr><td>Failure domain</td><td>Global services can affect many regions at once</td><td>Contained to a single region</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <details class="ssme">
+          <summary>SSME depth: precise terminology and scope boundaries<span class="tag">Depth</span></summary>
+          <div class="ssme-body">
+            <p>Use these terms precisely — they recur throughout every subsystem in this guide:</p>
+            <ul>
+              <li><strong>Regional Cluster (RC)</strong> — the per-region EKS cluster that hosts platform/control services for that region.</li>
+              <li><strong>Management Cluster (MC)</strong> — a per-region EKS cluster that hosts HyperShift Hosted Control Planes for customer clusters. A region can have multiple MCs; MCR decides placement and scale.</li>
+              <li><strong>Hosted Cluster (HC)</strong> — the customer-facing ROSA HCP cluster: control plane pods on an MC, worker nodes in the customer's AWS account.</li>
+            </ul>
+            <p>HyperFleet is a re-platforming of the <em>fleet management</em> layer (provisioning, GitOps, observability, access) — it is explicitly <strong>not</strong> a change to the HyperShift control-plane technology itself. A hosted control plane created via HyperFleet and one created via the legacy provisioning stack run the same HyperShift operator and produce functionally equivalent control planes; what differs is everything that creates, tracks, and operates them.</p>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 2. ARCHITECTURE AT A GLANCE -->
+    <!-- ============================================================ -->
+    <section class="doc-section" id="glance">
+      <div class="content">
+        <h2><span class="num">02</span> Architecture at a Glance</h2>
+        <p class="section-sub">The whole picture, before the details</p>
+
+        <div class="lede">
+          <div class="icon">i</div>
+          <div class="body"><span class="label">In one sentence</span>
+          Every region HyperFleet operates in has its own trio of infrastructure: one Regional Cluster running the brains, one or more Management Clusters running customers' control planes, and the customers' own AWS accounts running the actual worker nodes.</div>
+        </div>
+
+        <div class="diagram">
+          <svg viewBox="0 0 920 430" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="HyperFleet region overview diagram">
+            <defs>
+              <marker id="arrow1" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#0B3D4A"/></marker>
+            </defs>
+            <!-- Region boundary -->
+            <rect x="20" y="20" width="880" height="390" rx="14" fill="#F7F4EF" stroke="#c9c1b2" stroke-width="1.5" stroke-dasharray="6 4"/>
+            <text x="40" y="46" font-family="IBM Plex Sans" font-size="13" font-weight="700" fill="#5b6570" letter-spacing="1">AWS REGION (e.g. us-east-1)</text>
+
+            <!-- Regional Cluster -->
+            <rect x="45" y="65" width="230" height="330" rx="10" fill="#0B3D4A"/>
+            <text x="160" y="92" text-anchor="middle" font-family="IBM Plex Sans" font-size="15" font-weight="700" fill="#F7F4EF">Regional Cluster</text>
+            <text x="160" y="110" text-anchor="middle" font-family="IBM Plex Sans" font-size="10.5" fill="#C47B2D" letter-spacing=".5">EKS · REGIONAL BRAIN</text>
+            <g font-family="IBM Plex Sans" font-size="11.5" fill="#F7F4EF">
+              <rect x="65" y="128" width="190" height="26" rx="5" fill="rgba(247,244,239,0.1)"/><text x="160" y="145" text-anchor="middle">Platform API</text>
+              <rect x="65" y="160" width="190" height="26" rx="5" fill="rgba(247,244,239,0.1)"/><text x="160" y="177" text-anchor="middle">CLM (HyperFleet API)</text>
+              <rect x="65" y="192" width="190" height="26" rx="5" fill="rgba(247,244,239,0.1)"/><text x="160" y="209" text-anchor="middle">MCR</text>
+              <rect x="65" y="224" width="190" height="26" rx="5" fill="rgba(247,244,239,0.1)"/><text x="160" y="241" text-anchor="middle">kube-applier + DynamoDB</text>
+              <rect x="65" y="256" width="190" height="26" rx="5" fill="rgba(247,244,239,0.1)"/><text x="160" y="273" text-anchor="middle">ArgoCD · Tekton</text>
+              <rect x="65" y="288" width="190" height="26" rx="5" fill="rgba(247,244,239,0.1)"/><text x="160" y="305" text-anchor="middle">AuthZ · RDS/Aurora</text>
+              <rect x="65" y="320" width="190" height="26" rx="5" fill="rgba(247,244,239,0.1)"/><text x="160" y="337" text-anchor="middle">Prometheus / Thanos</text>
+            </g>
+            <text x="160" y="378" text-anchor="middle" font-family="IBM Plex Sans" font-size="10" fill="rgba(247,244,239,0.6)">private EKS · no public API</text>
+
+            <!-- Management Clusters -->
+            <rect x="330" y="65" width="230" height="330" rx="10" fill="#124f61"/>
+            <text x="445" y="92" text-anchor="middle" font-family="IBM Plex Sans" font-size="15" font-weight="700" fill="#F7F4EF">Management Cluster(s)</text>
+            <text x="445" y="110" text-anchor="middle" font-family="IBM Plex Sans" font-size="10.5" fill="#C47B2D" letter-spacing=".5">EKS · HOSTS CONTROL PLANES</text>
+            <rect x="350" y="130" width="190" height="80" rx="6" fill="rgba(247,244,239,0.1)" stroke="rgba(247,244,239,0.3)"/>
+            <text x="445" y="153" text-anchor="middle" font-family="IBM Plex Sans" font-size="11.5" fill="#F7F4EF">HyperShift Operator</text>
+            <text x="445" y="172" text-anchor="middle" font-family="IBM Plex Sans" font-size="10.5" fill="rgba(247,244,239,0.75)">Hosted Control Plane A</text>
+            <text x="445" y="189" text-anchor="middle" font-family="IBM Plex Sans" font-size="10.5" fill="rgba(247,244,239,0.75)">Hosted Control Plane B ...</text>
+            <rect x="350" y="225" width="190" height="40" rx="6" fill="rgba(247,244,239,0.1)"/>
+            <text x="445" y="249" text-anchor="middle" font-family="IBM Plex Sans" font-size="11" fill="#F7F4EF">FIPS Bottlerocket NodePools</text>
+            <rect x="350" y="275" width="190" height="30" rx="6" fill="rgba(247,244,239,0.1)"/>
+            <text x="445" y="295" text-anchor="middle" font-family="IBM Plex Sans" font-size="10.5" fill="#F7F4EF">System pool (CoreDNS, metrics-server)</text>
+            <text x="445" y="378" text-anchor="middle" font-family="IBM Plex Sans" font-size="10" fill="rgba(247,244,239,0.6)">scaled up/out by MCR</text>
+
+            <!-- Customer accounts -->
+            <rect x="615" y="65" width="270" height="330" rx="10" fill="#ffffff" stroke="#C47B2D" stroke-width="2"/>
+            <text x="750" y="92" text-anchor="middle" font-family="IBM Plex Sans" font-size="15" font-weight="700" fill="#0B3D4A">Customer AWS Account</text>
+            <text x="750" y="110" text-anchor="middle" font-family="IBM Plex Sans" font-size="10.5" fill="#C47B2D" letter-spacing=".5">CUSTOMER-OWNED VPC</text>
+            <rect x="635" y="135" width="230" height="60" rx="6" fill="#F7F4EF" stroke="#e2dcd1"/>
+            <text x="750" y="160" text-anchor="middle" font-family="IBM Plex Sans" font-size="11.5" fill="#1A2332">Worker Node Group A</text>
+            <text x="750" y="178" text-anchor="middle" font-family="IBM Plex Sans" font-size="10" fill="#5b6570">joins Hosted CP A over the network</text>
+            <rect x="635" y="205" width="230" height="60" rx="6" fill="#F7F4EF" stroke="#e2dcd1"/>
+            <text x="750" y="230" text-anchor="middle" font-family="IBM Plex Sans" font-size="11.5" fill="#1A2332">Worker Node Group B</text>
+            <text x="750" y="248" text-anchor="middle" font-family="IBM Plex Sans" font-size="10" fill="#5b6570">joins Hosted CP B over the network</text>
+            <rect x="635" y="280" width="230" height="34" rx="6" fill="#fbf1e2" stroke="#C47B2D" stroke-dasharray="3 3"/>
+            <text x="750" y="301" text-anchor="middle" font-family="IBM Plex Sans" font-size="10.5" fill="#0B3D4A">Customer owns billing, IAM, VPC</text>
+
+            <!-- Arrows -->
+            <path d="M275,230 C300,230 305,230 328,230" stroke="#0B3D4A" stroke-width="2" fill="none" marker-end="url(#arrow1)"/>
+            <path d="M560,170 C585,170 590,170 613,170" stroke="#0B3D4A" stroke-width="2" fill="none" marker-end="url(#arrow1)"/>
+            <path d="M560,240 C585,240 590,240 613,240" stroke="#0B3D4A" stroke-width="2" fill="none" marker-end="url(#arrow1)"/>
+          </svg>
+          <div class="caption">Fig. 1 — One region, three layers: Regional Cluster (brain) → Management Cluster (hosts control planes) → Customer account (runs workers).</div>
+        </div>
+
+        <p>Zoom out one more level and the fleet is simply many copies of Figure 1, one per region, each self-sufficient. There is no single global "hub" that every region's day-to-day operation depends on — regions only share a thin layer of central identity, billing, and (eventually) a small central control plane whose exact shape is still being finalized (see <a href="#testing">Open FAQ items</a>).</p>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 3. THREE LAYERS -->
+    <!-- ============================================================ -->
+    <section class="doc-section" id="layers">
+      <div class="content">
+        <h2><span class="num">03</span> The Three Layers per Region</h2>
+        <p class="section-sub">Regional Cluster · Management Clusters · Customer Hosted Clusters</p>
+
+        <div class="lede">
+          <div class="icon">i</div>
+          <div class="body"><span class="label">In one sentence</span>
+          Think of it as three concentric rings of trust and ownership: Red Hat's regional brain (RC), Red Hat's regional muscle that hosts control planes (MC), and the customer's own AWS account where their worker nodes actually run.</div>
+        </div>
+
+        <h3>3.1 Regional Cluster (RC)</h3>
+        <p>The RC is an EKS cluster — one per region — that runs the platform services responsible for that region's fleet. It is the "brain": nothing about creating, tracking, or exposing an API for clusters in that region happens outside it. Its core components:</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Component</th><th>Role</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Platform API</strong></td><td>The customer/operator-facing REST API for the region — cluster CRUD, fronted by API Gateway.</td></tr>
+              <tr><td><strong>CLM (HyperFleet API)</strong></td><td>Cluster Lifecycle Manager — the declarative source of truth for every cluster's desired state in the region, backed by RDS/Aurora.</td></tr>
+              <tr><td><strong>MCR</strong></td><td>Management Cluster Registry — tracks MC capacity/inventory and scales Management Clusters up or out as needed.</td></tr>
+              <tr><td><strong>kube-applier</strong></td><td>Reconciler that turns CLM's desired state (stored in DynamoDB) into real objects on the target MC.</td></tr>
+              <tr><td><strong>ArgoCD</strong></td><td>GitOps engine that deploys and keeps in sync every chart running on the RC and its MCs.</td></tr>
+              <tr><td><strong>Tekton</strong></td><td>Pipeline engine used for CI/CD tasks that run inside the region (builds, validations, bootstrap steps).</td></tr>
+              <tr><td><strong>AuthZ pieces</strong></td><td>Authorization services for the region (design still finalizing — see <a href="#identity">Identity, DNS &amp; OIDC</a>).</td></tr>
+              <tr><td><strong>Databases</strong></td><td>RDS/Aurora (CLM state) and DynamoDB (kube-applier desired/status state).</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>3.2 Management Clusters (MC)</h3>
+        <p>MCs are also EKS clusters, and they exist for one purpose: hosting <strong>HyperShift Hosted Control Planes</strong>. Each MC runs the HyperShift operator, which manages the etcd/kube-apiserver/controller pods for many customer clusters as tenant workloads on that single MC. A region can — and typically will, as it grows — run several MCs; the RC's MCR component decides when a new MC is needed and where a new hosted control plane should be placed.</p>
+
+        <h3>3.3 Customer Hosted Clusters (HC)</h3>
+        <p>From the customer's point of view, they have one ROSA HCP cluster. Under the hood, it is split across the trust boundary: the control plane pods live on an MC (Red Hat-owned, Red Hat-operated), while the worker nodes run in the customer's own AWS account and VPC, joining the control plane over the network. This split — Red Hat operates the control plane, the customer's account holds the data plane — is unchanged from today's ROSA HCP; HyperFleet only changes where and how the Red Hat side of that split is built and operated.</p>
+
+        <div class="diagram">
+          <svg viewBox="0 0 900 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Layer responsibility diagram">
+            <defs><marker id="arrow2" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#5b6570"/></marker></defs>
+            <rect x="10" y="30" width="270" height="180" rx="10" fill="#0B3D4A"/>
+            <text x="145" y="60" text-anchor="middle" fill="#F7F4EF" font-family="IBM Plex Sans" font-size="14" font-weight="700">Regional Cluster</text>
+            <text x="145" y="100" text-anchor="middle" fill="rgba(247,244,239,0.85)" font-family="IBM Plex Sans" font-size="11">Owns: fleet state, APIs,</text>
+            <text x="145" y="118" text-anchor="middle" fill="rgba(247,244,239,0.85)" font-family="IBM Plex Sans" font-size="11">GitOps, scaling decisions</text>
+            <text x="145" y="150" text-anchor="middle" fill="#C47B2D" font-family="IBM Plex Sans" font-size="10.5">Owner: Red Hat</text>
+            <text x="145" y="170" text-anchor="middle" fill="#C47B2D" font-family="IBM Plex Sans" font-size="10.5">Scale: 1 per region</text>
+
+            <rect x="315" y="30" width="270" height="180" rx="10" fill="#124f61"/>
+            <text x="450" y="60" text-anchor="middle" fill="#F7F4EF" font-family="IBM Plex Sans" font-size="14" font-weight="700">Management Cluster</text>
+            <text x="450" y="100" text-anchor="middle" fill="rgba(247,244,239,0.85)" font-family="IBM Plex Sans" font-size="11">Owns: HyperShift operator,</text>
+            <text x="450" y="118" text-anchor="middle" fill="rgba(247,244,239,0.85)" font-family="IBM Plex Sans" font-size="11">many hosted control planes</text>
+            <text x="450" y="150" text-anchor="middle" fill="#C47B2D" font-family="IBM Plex Sans" font-size="10.5">Owner: Red Hat</text>
+            <text x="450" y="170" text-anchor="middle" fill="#C47B2D" font-family="IBM Plex Sans" font-size="10.5">Scale: N per region, MCR-driven</text>
+
+            <rect x="620" y="30" width="270" height="180" rx="10" fill="#ffffff" stroke="#C47B2D" stroke-width="2"/>
+            <text x="755" y="60" text-anchor="middle" fill="#0B3D4A" font-family="IBM Plex Sans" font-size="14" font-weight="700">Customer Hosted Cluster</text>
+            <text x="755" y="100" text-anchor="middle" fill="#1A2332" font-family="IBM Plex Sans" font-size="11">Owns: worker nodes, VPC,</text>
+            <text x="755" y="118" text-anchor="middle" fill="#1A2332" font-family="IBM Plex Sans" font-size="11">workloads, billing</text>
+            <text x="755" y="150" text-anchor="middle" fill="#C47B2D" font-family="IBM Plex Sans" font-size="10.5">Owner: Customer</text>
+            <text x="755" y="170" text-anchor="middle" fill="#C47B2D" font-family="IBM Plex Sans" font-size="10.5">Scale: 1 account per customer</text>
+
+            <path d="M280,120 L313,120" stroke="#5b6570" stroke-width="2" marker-end="url(#arrow2)"/>
+            <path d="M585,120 L618,120" stroke="#5b6570" stroke-width="2" marker-end="url(#arrow2)"/>
+          </svg>
+          <div class="caption">Fig. 2 — Ownership and scale characteristics of each layer.</div>
+        </div>
+
+        <details class="ssme">
+          <summary>SSME depth: component inventory and data stores<span class="tag">Depth</span></summary>
+          <div class="ssme-body">
+            <p>Exact RC-resident services an SSME should recognize by name: <strong>Platform API</strong> (public-facing), <strong>CLM</strong> exposing the internal <strong>HyperFleet API</strong>, <strong>MCR</strong>, <strong>kube-applier</strong> paired with its <strong>DynamoDB</strong> desired/status tables, <strong>ArgoCD</strong>, <strong>Tekton</strong>, the region's <strong>AuthZ</strong> components, and the region's <strong>RDS/Aurora</strong> instance backing CLM.</p>
+            <p>MCs are intentionally "dumb" relative to the RC — they run the HyperShift operator and the hosted control plane pods it manages, plus the node pools (see <a href="#bootstrap">Bootstrap &amp; GitOps</a> for the FIPS Bottlerocket vs. system pool split), but they hold no independent source of truth. All desired state flows down from the RC's CLM via kube-applier. This keeps MCs cattle, not pets — an MC can in principle be rebuilt from RC state.</p>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 4. ACCOUNTS & PROVISIONING -->
+    <!-- ============================================================ -->
+    <section class="doc-section" id="accounts">
+      <div class="content">
+        <h2><span class="num">04</span> Accounts &amp; Provisioning</h2>
+        <p class="section-sub">AWS account tiers, minting pipelines, and the Terraform modules that build everything</p>
+
+        <div class="lede">
+          <div class="icon">i</div>
+          <div class="body"><span class="label">In one sentence</span>
+          Every piece of HyperFleet infrastructure lives in a purpose-built AWS account that gets created and configured by an automated pipeline, not by a human clicking around the AWS console.</div>
+        </div>
+
+        <h3>Account tiers</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Account tier</th><th>Cardinality</th><th>Holds</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Central</strong></td><td>Small, fixed number (org-wide)</td><td>Identity/billing roots, cross-region coordination, the pipeline-provisioner meta-pipeline itself</td></tr>
+              <tr><td><strong>Regional</strong></td><td>One per region</td><td>The Regional Cluster (RC) and its supporting infra</td></tr>
+              <tr><td><strong>Management</strong></td><td>One or more per region</td><td>Management Cluster(s) (MC) and hosted control planes</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Account minting: mint → bootstrap → provision</h3>
+        <p>Bringing a brand-new AWS account online for HyperFleet follows three stages:</p>
+        <ol>
+          <li><strong>Mint</strong> — a new AWS account is created/vended for the tier (regional or management).</li>
+          <li><strong>Bootstrap</strong> — baseline guardrails, IAM, networking primitives, and the private EKS control plane are stood up in the fresh account.</li>
+          <li><strong>Provision</strong> — the full set of platform services (RC or MC components) are deployed onto that bootstrapped infrastructure.</li>
+        </ol>
+
+        <h3>Pipeline hierarchy</h3>
+        <p>A single meta-pipeline — <code>pipeline-provisioner</code> — is the entry point. It fans out into dedicated AWS CodePipelines for each RC and each MC being built, and each of those pipelines runs the same three stages: <strong>validate</strong> (plan/lint the Terraform), <strong>deploy</strong> (apply it), <strong>bootstrap</strong> (run the post-apply setup, e.g. installing ArgoCD — see <a href="#bootstrap">Section 5</a>).</p>
+
+        <div class="diagram">
+          <svg viewBox="0 0 880 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Pipeline hierarchy diagram">
+            <defs><marker id="arrow3" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#0B3D4A"/></marker></defs>
+            <rect x="330" y="15" width="220" height="50" rx="8" fill="#C47B2D"/>
+            <text x="440" y="35" text-anchor="middle" font-family="IBM Plex Sans" font-size="13" font-weight="700" fill="#1A2332">pipeline-provisioner</text>
+            <text x="440" y="53" text-anchor="middle" font-family="IBM Plex Sans" font-size="10" fill="#1A2332">meta-pipeline</text>
+
+            <path d="M440,65 L440,90 L220,90 L220,110" stroke="#0B3D4A" stroke-width="2" fill="none" marker-end="url(#arrow3)"/>
+            <path d="M440,65 L440,90 L660,90 L660,110" stroke="#0B3D4A" stroke-width="2" fill="none" marker-end="url(#arrow3)"/>
+
+            <rect x="100" y="115" width="240" height="50" rx="8" fill="#0B3D4A"/>
+            <text x="220" y="135" text-anchor="middle" font-family="IBM Plex Sans" font-size="12.5" font-weight="700" fill="#F7F4EF">RC CodePipeline</text>
+            <text x="220" y="153" text-anchor="middle" font-family="IBM Plex Sans" font-size="10" fill="rgba(247,244,239,0.75)">per Regional Cluster</text>
+
+            <rect x="540" y="115" width="240" height="50" rx="8" fill="#124f61"/>
+            <text x="660" y="135" text-anchor="middle" font-family="IBM Plex Sans" font-size="12.5" font-weight="700" fill="#F7F4EF">MC CodePipeline</text>
+            <text x="660" y="153" text-anchor="middle" font-family="IBM Plex Sans" font-size="10" fill="rgba(247,244,239,0.75)">per Management Cluster</text>
+
+            <path d="M220,165 L220,190" stroke="#5b6570" stroke-width="1.5" marker-end="url(#arrow3)"/>
+            <path d="M660,165 L660,190" stroke="#5b6570" stroke-width="1.5" marker-end="url(#arrow3)"/>
+
+            <g font-family="IBM Plex Sans" font-size="11" fill="#1A2332">
+              <rect x="105" y="195" width="70" height="34" rx="5" fill="#F7F4EF" stroke="#c9c1b2"/><text x="140" y="216" text-anchor="middle">validate</text>
+              <rect x="185" y="195" width="70" height="34" rx="5" fill="#F7F4EF" stroke="#c9c1b2"/><text x="220" y="216" text-anchor="middle">deploy</text>
+              <rect x="265" y="195" width="80" height="34" rx="5" fill="#F7F4EF" stroke="#c9c1b2"/><text x="305" y="216" text-anchor="middle">bootstrap</text>
+
+              <rect x="545" y="195" width="70" height="34" rx="5" fill="#F7F4EF" stroke="#c9c1b2"/><text x="580" y="216" text-anchor="middle">validate</text>
+              <rect x="625" y="195" width="70" height="34" rx="5" fill="#F7F4EF" stroke="#c9c1b2"/><text x="660" y="216" text-anchor="middle">deploy</text>
+              <rect x="705" y="195" width="80" height="34" rx="5" fill="#F7F4EF" stroke="#c9c1b2"/><text x="745" y="216" text-anchor="middle">bootstrap</text>
+            </g>
+            <text x="440" y="270" text-anchor="middle" font-family="IBM Plex Sans" font-size="11" fill="#5b6570">Each stage invokes shared Terraform modules (eks-cluster, api-gateway, authz, kube-applier, hyperfleet-db, ...)</text>
+          </svg>
+          <div class="caption">Fig. 3 — pipeline-provisioner fans out to per-RC and per-MC CodePipelines, each running validate → deploy → bootstrap.</div>
+        </div>
+
+        <h3>Shared Terraform modules</h3>
+        <p>Both RC and MC pipelines assemble their infrastructure from a common library of Terraform modules, so an RC and an MC in different regions are built the same reproducible way:</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Module</th><th>Purpose</th></tr></thead>
+            <tbody>
+              <tr><td><code>eks-cluster</code></td><td>Stands up the private EKS control plane and node groups (used by both RC and MC).</td></tr>
+              <tr><td><code>ecs-bootstrap</code></td><td>ECS Fargate task definition used to run the one-time bootstrap job (e.g. installing ArgoCD) against a private cluster.</td></tr>
+              <tr><td><code>api-gateway</code></td><td>Regional API Gateway + VPC Link fronting the Platform API.</td></tr>
+              <tr><td><code>authz</code></td><td>Authorization service scaffolding for the region.</td></tr>
+              <tr><td><code>bastion</code></td><td>Bastion/jump infrastructure for break-glass and investigation access paths.</td></tr>
+              <tr><td><code>kube-applier</code></td><td>Deploys the kube-applier reconciler onto RC/MC.</td></tr>
+              <tr><td><code>kube-applier-dynamodb</code></td><td>Provisions the DynamoDB tables kube-applier uses for desired/status state.</td></tr>
+              <tr><td><code>hyperfleet-db</code></td><td>Provisions the RDS/Aurora database backing CLM.</td></tr>
+              <tr><td><code>rhobs-api-gateway</code></td><td>API Gateway used for MC → RC metrics <code>remote_write</code> traffic (see <a href="#observability">Observability</a>).</td></tr>
+              <tr><td><em>…and others</em></td><td>The module library continues to grow as new shared infrastructure patterns are extracted.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <details class="ssme">
+          <summary>SSME depth: pipeline and module conventions<span class="tag">Depth</span></summary>
+          <div class="ssme-body">
+            <p>The <code>validate → deploy → bootstrap</code> stage split maps cleanly onto standard CodeBuild/CodePipeline actions: <code>validate</code> runs <code>terraform plan</code> (and linting/policy checks), <code>deploy</code> runs <code>terraform apply</code>, and <code>bootstrap</code> triggers the post-apply ECS Fargate job that reaches into the now-private cluster to install ArgoCD and hand off to GitOps (see Section 5). Because the target EKS API endpoint is private, <code>bootstrap</code> is the only stage that must execute from inside the VPC — hence it runs as an ECS Fargate task rather than directly from the CodeBuild environment.</p>
+            <p>Module reuse across RC and MC is deliberate: it means a fix or upgrade to <code>eks-cluster</code> (say, a new EKS version pin) rolls out consistently to every regional and management cluster the next time pipelines run, rather than drifting between hand-built environments.</p>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 5. BOOTSTRAP & GITOPS -->
+    <!-- ============================================================ -->
+    <section class="doc-section" id="bootstrap">
+      <div class="content">
+        <h2><span class="num">05</span> Bootstrap &amp; GitOps</h2>
+        <p class="section-sub">From an empty private EKS cluster to a fully managed GitOps target</p>
+
+        <div class="lede">
+          <div class="icon">i</div>
+          <div class="body"><span class="label">In one sentence</span>
+          Every RC and MC starts life as a fully private EKS cluster with no public API; a short-lived Fargate task reaches in just once to install ArgoCD, and after that everything is delivered through Git.</div>
+        </div>
+
+        <h3>Fully private EKS</h3>
+        <p>Neither RC nor MC clusters expose a public Kubernetes API endpoint. This removes an entire class of internet-facing attack surface, but it also means nothing outside the VPC can simply <code>kubectl apply</code> against a fresh cluster — including the very first GitOps agent that needs to be installed.</p>
+
+        <h3>ECS Fargate bootstrap</h3>
+        <p>To solve that chicken-and-egg problem, the <code>bootstrap</code> pipeline stage launches a short-lived <strong>ECS Fargate</strong> task inside the same VPC as the target cluster. That task has private network access to the cluster's API endpoint and does exactly one job: install <strong>ArgoCD</strong>. From that point forward, ArgoCD is the only thing that needs to talk to the cluster, and everything else is delivered declaratively through Git.</p>
+
+        <h3>The ApplicationSet matrix</h3>
+        <p>Once ArgoCD is running, it doesn't get pointed at one static list of applications. It uses an <strong>ApplicationSet</strong> configured as a matrix generator: the cross product of <em>cluster identity</em> (every registered RC and MC) × <em>chart list</em> (every Helm chart that type of cluster should run). Add a new region and its RC/MC automatically pick up every chart that applies to that cluster type; add a new chart to the catalog and it automatically rolls out to every existing RC or MC that matches.</p>
+
+        <div class="diagram">
+          <svg viewBox="0 0 860 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Bootstrap and ApplicationSet matrix diagram">
+            <defs><marker id="arrow4" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#0B3D4A"/></marker></defs>
+            <rect x="20" y="20" width="180" height="60" rx="8" fill="#C47B2D"/>
+            <text x="110" y="45" text-anchor="middle" font-family="IBM Plex Sans" font-size="12" font-weight="700" fill="#1A2332">ECS Fargate task</text>
+            <text x="110" y="63" text-anchor="middle" font-family="IBM Plex Sans" font-size="10" fill="#1A2332">runs once, in-VPC</text>
+
+            <path d="M200,50 L245,50" stroke="#0B3D4A" stroke-width="2" marker-end="url(#arrow4)"/>
+            <rect x="250" y="20" width="180" height="60" rx="8" fill="#0B3D4A"/>
+            <text x="340" y="45" text-anchor="middle" font-family="IBM Plex Sans" font-size="12" font-weight="700" fill="#F7F4EF">Installs ArgoCD</text>
+            <text x="340" y="63" text-anchor="middle" font-family="IBM Plex Sans" font-size="10" fill="rgba(247,244,239,0.75)">on private RC / MC</text>
+
+            <path d="M340,80 L340,110" stroke="#0B3D4A" stroke-width="2" marker-end="url(#arrow4)"/>
+            <rect x="120" y="115" width="440" height="70" rx="8" fill="#124f61"/>
+            <text x="340" y="140" text-anchor="middle" font-family="IBM Plex Sans" font-size="12.5" font-weight="700" fill="#F7F4EF">ApplicationSet: matrix generator</text>
+            <text x="340" y="160" text-anchor="middle" font-family="IBM Plex Sans" font-size="10.5" fill="rgba(247,244,239,0.85)">cluster identity  ×  chart list</text>
+            <text x="340" y="176" text-anchor="middle" font-family="IBM Plex Sans" font-size="10" fill="rgba(247,244,239,0.65)">argocd/config/{regional-cluster, management-cluster, shared}</text>
+
+            <path d="M340,185 L200,220" stroke="#5b6570" stroke-width="1.5" marker-end="url(#arrow4)"/>
+            <path d="M340,185 L340,220" stroke="#5b6570" stroke-width="1.5" marker-end="url(#arrow4)"/>
+            <path d="M340,185 L480,220" stroke="#5b6570" stroke-width="1.5" marker-end="url(#arrow4)"/>
+
+            <rect x="110" y="225" width="180" height="46" rx="6" fill="#F7F4EF" stroke="#c9c1b2"/>
+            <text x="200" y="253" text-anchor="middle" font-family="IBM Plex Sans" font-size="11" fill="#1A2332">RC #1 charts applied</text>
+            <rect x="250" y="225" width="180" height="46" rx="6" fill="#F7F4EF" stroke="#c9c1b2"/>
+            <text x="340" y="253" text-anchor="middle" font-family="IBM Plex Sans" font-size="11" fill="#1A2332">MC #1 charts applied</text>
+            <rect x="390" y="225" width="180" height="46" rx="6" fill="#F7F4EF" stroke="#c9c1b2"/>
+            <text x="480" y="253" text-anchor="middle" font-family="IBM Plex Sans" font-size="11" fill="#1A2332">MC #2 charts applied</text>
+          </svg>
+          <div class="caption">Fig. 4 — A one-time Fargate bootstrap hands off to ArgoCD, whose ApplicationSet matrix keeps every RC/MC in sync with the chart catalog.</div>
+        </div>
+
+        <h3><code>argocd/config</code> layout</h3>
+        <p>The GitOps repo organizes chart configuration into three top-level folders that map directly onto the matrix generator's cluster-identity axis:</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Folder</th><th>Applies to</th></tr></thead>
+            <tbody>
+              <tr><td><code>argocd/config/regional-cluster</code></td><td>Charts and overrides specific to RCs (Platform API, CLM, MCR, etc.)</td></tr>
+              <tr><td><code>argocd/config/management-cluster</code></td><td>Charts and overrides specific to MCs (HyperShift operator config, node pool definitions)</td></tr>
+              <tr><td><code>argocd/config/shared</code></td><td>Charts common to both cluster types (e.g. observability agents, base security policies)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Progressive deploy and hash pinning</h3>
+        <p>Chart versions are pinned to specific git-commit hashes rather than floating tags, so every environment's exact deployed state is traceable to a single commit. Rollouts are progressive — a change lands on a small, low-risk slice of clusters first (e.g. one canary region) before being promoted broadly — rather than fanning out to the entire fleet simultaneously.</p>
+
+        <h3>FIPS Bottlerocket node pools</h3>
+        <p>For FedRAMP compliance, MC worker/infra node pools run <strong>Bottlerocket</strong> AMIs built in FIPS mode. However, some platform add-ons (like CoreDNS and metrics-server) have historically had friction running on FIPS-constrained node images, so a separate, non-FIPS-constrained <strong>system node pool</strong> is retained specifically to host those components.</p>
+
+        <details class="ssme">
+          <summary>SSME depth: ApplicationSet generators and rollout mechanics<span class="tag">Depth</span></summary>
+          <div class="ssme-body">
+            <p>The matrix generator combines a <em>cluster list generator</em> (every registered RC/MC, sourced from a cluster registry) with a <em>git directory generator</em> pointed at <code>argocd/config/&lt;cluster-type&gt;/*</code>, producing one ArgoCD <code>Application</code> per (cluster, chart) pair. Adding a cluster to the registry or a chart directory to the repo is sufficient to extend coverage — no pipeline change required.</p>
+            <p>Hash-pinning each chart's image/values reference to a specific commit SHA (rather than a moving branch or floating semver tag) makes rollback trivial: reverting is just repointing the pin, and it guarantees that "what's running" is always byte-for-byte reconstructable from Git history. Progressive rollout policy (canary-region-first promotion) is layered on top of this pinning, typically via staged PRs/automation gates rather than ArgoCD-native progressive delivery.</p>
+            <p>On the Bottlerocket/FIPS split: the system node pool exists because certain widely-used add-ons are not yet validated or performant under FIPS-mode Bottlerocket; keeping them on a conventional pool avoids blocking FedRAMP node-pool rollout on every dependency's FIPS readiness.</p>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 6. DAY-TO-DAY CONTROL PLANE -->
+    <!-- ============================================================ -->
+    <section class="doc-section" id="control-plane">
+      <div class="content">
+        <h2><span class="num">06</span> Day-to-Day Control Plane</h2>
+        <p class="section-sub">How a request becomes a running cluster</p>
+
+        <div class="lede">
+          <div class="icon">i</div>
+          <div class="body"><span class="label">In one sentence</span>
+          A request to create or change a cluster travels through a regional API gateway into a declarative database (CLM), and a reconciler (kube-applier) quietly makes the real infrastructure match what that database says it should look like.</div>
+        </div>
+
+        <h3>Platform API request flow</h3>
+        <p>Every API call for a region flows through the same path: <strong>client → Regional API Gateway → VPC Link → internal ALB → Platform API</strong> service. Authentication is via <strong>SigV4</strong> — the same request-signing scheme AWS SDKs use to talk to AWS services — mapped onto IAM identities, rather than a separate bespoke auth token. API Gateway also enforces <strong>per-AWS-account rate limiting</strong>, so one noisy account can't degrade the API for everyone else in the region.</p>
+
+        <div class="diagram">
+          <svg viewBox="0 0 900 170" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Platform API request flow">
+            <defs><marker id="arrow5" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#0B3D4A"/></marker></defs>
+            <g font-family="IBM Plex Sans" font-size="12" fill="#F7F4EF" text-anchor="middle">
+              <rect x="10" y="45" width="140" height="60" rx="8" fill="#5b6570"/><text x="80" y="72" fill="#fff" font-weight="700">Client</text><text x="80" y="90" fill="#e7eef0" font-size="10">rosactl / console</text>
+              <rect x="195" y="45" width="150" height="60" rx="8" fill="#C47B2D"/><text x="270" y="72" fill="#1A2332" font-weight="700">API Gateway</text><text x="270" y="90" fill="#1A2332" font-size="10">SigV4 · rate limit</text>
+              <rect x="390" y="45" width="130" height="60" rx="8" fill="#124f61"/><text x="455" y="72" font-weight="700">VPC Link</text>
+              <rect x="565" y="45" width="110" height="60" rx="8" fill="#124f61"/><text x="620" y="72" font-weight="700">ALB</text>
+              <rect x="720" y="45" width="160" height="60" rx="8" fill="#0B3D4A"/><text x="800" y="72" font-weight="700">Platform API</text><text x="800" y="90" font-size="10" fill="#C47B2D">writes to CLM</text>
+            </g>
+            <path d="M150,75 L193,75" stroke="#0B3D4A" stroke-width="2" marker-end="url(#arrow5)"/>
+            <path d="M345,75 L388,75" stroke="#0B3D4A" stroke-width="2" marker-end="url(#arrow5)"/>
+            <path d="M520,75 L563,75" stroke="#0B3D4A" stroke-width="2" marker-end="url(#arrow5)"/>
+            <path d="M675,75 L718,75" stroke="#0B3D4A" stroke-width="2" marker-end="url(#arrow5)"/>
+          </svg>
+          <div class="caption">Fig. 5 — Platform API request path, region-local end to end.</div>
+        </div>
+
+        <h3>Console access</h3>
+        <p>The web console is delivered via CDN, but its backend calls now target the nearest <strong>regional</strong> endpoint instead of a single global ROSA API. This is one of the most direct latency wins from HyperFleet: a console session for a cluster in one region talks to infrastructure physically located in that region, not a shared global backend.</p>
+
+        <h3>CLM: the declarative source of truth</h3>
+        <p>The <strong>Cluster Lifecycle Manager (CLM)</strong> is a database-backed service (RDS/Aurora) holding the desired state of every cluster in the region — think of it as "what the fleet should look like," independent of what's currently deployed. <strong>MCR</strong> watches this state (and current MC capacity) to decide when to scale the number of MCs up or out.</p>
+
+        <h3>kube-applier + DynamoDB (replacing Maestro)</h3>
+        <p>Turning CLM's desired state into real Kubernetes objects on the right MC is the job of <strong>kube-applier</strong>, which stores desired and status state in <strong>DynamoDB</strong> tables and reconciles the difference. This supersedes the older <strong>Maestro</strong> approach, which used an MQTT/AWS IoT Core-based agent-pull model. The kube-applier/DynamoDB pattern is simpler to reason about and easier to rebuild from CLM in a disaster scenario (see <a href="#testing">Testing, DR &amp; Process</a>).</p>
+
+        <h3>Hosted cluster create flow, end to end</h3>
+        <ol>
+          <li>Request passes an <strong>allowlist</strong> check (controls feature-flagged rollout / who can create clusters where).</li>
+          <li>Client calls in via <strong>rosactl</strong> (the <code>rosa-hyperfleet-cli</code>) or directly against the Platform API (<code>rosa-hyperfleet-api</code>).</li>
+          <li>Platform API records the desired cluster spec into <strong>CLM</strong>.</li>
+          <li><strong>kube-applier</strong> picks up the new desired state (via its DynamoDB tables) and reconciles it onto the MC that <strong>MCR</strong> selected.</li>
+          <li>The <strong>HyperShift operator</strong> on that MC creates the Hosted Control Plane.</li>
+          <li>Worker nodes in the <strong>customer's AWS account</strong> bootstrap and join the new hosted control plane.</li>
+        </ol>
+
+        <div class="diagram">
+          <svg viewBox="0 0 900 130" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hosted cluster create flow">
+            <defs><marker id="arrow6" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#0B3D4A"/></marker></defs>
+            <g font-family="IBM Plex Sans" font-size="10.5" fill="#F7F4EF" text-anchor="middle">
+              <rect x="5" y="30" width="130" height="55" rx="7" fill="#C47B2D"/><text x="70" y="53" fill="#1A2332" font-weight="700">1. Allowlist</text><text x="70" y="70" fill="#1A2332" font-size="9.5">rollout gate</text>
+              <rect x="150" y="30" width="130" height="55" rx="7" fill="#0B3D4A"/><text x="215" y="53" font-weight="700">2. rosactl /</text><text x="215" y="68" font-size="9.5">Platform API</text>
+              <rect x="295" y="30" width="130" height="55" rx="7" fill="#0B3D4A"/><text x="360" y="53" font-weight="700">3. CLM</text><text x="360" y="68" font-size="9.5">records desired state</text>
+              <rect x="440" y="30" width="140" height="55" rx="7" fill="#0B3D4A"/><text x="510" y="53" font-weight="700">4. kube-applier</text><text x="510" y="68" font-size="9.5">reconciles onto MC</text>
+              <rect x="595" y="30" width="140" height="55" rx="7" fill="#124f61"/><text x="665" y="53" font-weight="700">5. HyperShift</text><text x="665" y="68" font-size="9.5">creates hosted CP</text>
+              <rect x="750" y="30" width="140" height="55" rx="7" fill="#ffffff" stroke="#C47B2D" stroke-width="2"/><text x="820" y="53" fill="#0B3D4A" font-weight="700">6. Workers</text><text x="820" y="68" fill="#0B3D4A" font-size="9.5">join in customer acct</text>
+            </g>
+            <path d="M135,57 L148,57" stroke="#0B3D4A" stroke-width="2" marker-end="url(#arrow6)"/>
+            <path d="M280,57 L293,57" stroke="#0B3D4A" stroke-width="2" marker-end="url(#arrow6)"/>
+            <path d="M425,57 L438,57" stroke="#0B3D4A" stroke-width="2" marker-end="url(#arrow6)"/>
+            <path d="M580,57 L593,57" stroke="#0B3D4A" stroke-width="2" marker-end="url(#arrow6)"/>
+            <path d="M735,57 L748,57" stroke="#0B3D4A" stroke-width="2" marker-end="url(#arrow6)"/>
+          </svg>
+          <div class="caption">Fig. 6 — The hosted cluster create flow, from CLI call to joined workers.</div>
+        </div>
+
+        <h3>CLI and API naming</h3>
+        <ul>
+          <li><strong><code>rosa-hyperfleet-cli</code></strong> ships the <code>rosactl</code> binary — the primary command-line entry point for interacting with HyperFleet.</li>
+          <li><strong><code>rosa-hyperfleet-api</code></strong> is the Platform API service itself.</li>
+        </ul>
+
+        <details class="ssme">
+          <summary>SSME depth: auth, rate limiting, and the Maestro migration<span class="tag">Depth</span></summary>
+          <div class="ssme-body">
+            <p>SigV4 auth at the API Gateway layer means every caller — human or automation — authenticates as an IAM principal, which lets the platform reuse standard AWS IAM policy tooling for authorization decisions rather than maintaining a bespoke token/session system. Per-account rate limiting is implemented via API Gateway usage plans keyed to the caller's AWS account, isolating noisy-neighbor effects at the account boundary.</p>
+            <p>The move away from Maestro (MQTT / AWS IoT Core agent-pull) to kube-applier + DynamoDB removes a message-broker dependency and a pull-based agent model in favor of a simpler poll/diff/reconcile loop against a strongly consistent key-value store. This also directly enables the DR story in Section 10: because CLM is the durable declarative SoT and DynamoDB desired-state is derived from it, kube-applier's runtime state is disposable and can be rebuilt from CLM without needing to also recover Maestro-style in-flight message state.</p>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 7. IDENTITY, DNS & OIDC -->
+    <!-- ============================================================ -->
+    <section class="doc-section" id="identity">
+      <div class="content">
+        <h2><span class="num">07</span> Identity, DNS &amp; OIDC</h2>
+        <p class="section-sub">Who can do what, how names resolve, and how workloads prove who they are</p>
+
+        <div class="lede">
+          <div class="icon">i</div>
+          <div class="body"><span class="label">In one sentence</span>
+          Day-to-day identity runs on plain AWS IAM, Red Hat SSO is only used once to link accounts, and every hosted cluster gets its own regionally-hosted OIDC identity endpoint so workloads can securely prove who they are to AWS.</div>
+        </div>
+
+        <h3>Identity mechanisms</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Mechanism</th><th>Used for</th><th>Frequency</th></tr></thead>
+            <tbody>
+              <tr><td><strong>AWS IAM</strong></td><td>Day-to-day authentication/authorization within the AWS boundary (API calls, service-to-service)</td><td>Continuous</td></tr>
+              <tr><td><strong>Red Hat SSO</strong></td><td>Linking a Red Hat account to a customer's AWS account</td><td>Once, at account link time</td></tr>
+              <tr><td><strong>AWS Marketplace</strong></td><td>Billing / usage metering</td><td>Ongoing, but handled by AWS Marketplace, not a custom billing path</td></tr>
+              <tr><td><strong>AuthZ (pending)</strong></td><td>Fine-grained authorization decisions</td><td>Design not finalized</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>AuthZ: still an open design question</h3>
+        <p>Two candidate directions are being weighed for fine-grained authorization: relying on <strong>customer-supplied IAM roles</strong> (authorization decisions expressed as AWS IAM policy the customer controls), versus adopting <strong>Kessel</strong>, Red Hat's relationship-based authorization system used elsewhere in the hybrid cloud console stack. This is explicitly called out as unresolved — see the open FAQ items in <a href="#testing">Section 10</a>.</p>
+
+        <h3>DNS hierarchy</h3>
+        <p>Cluster and service DNS names are built from a <code>deployment_name</code>-based hierarchy. To keep any single hosted zone from growing unbounded (and to limit blast radius if one zone has an issue), zones are split into <strong>shards</strong> — multiple Route 53 hosted zones sharing the responsibility for a naming tier. The zone tree is signed end-to-end with <strong>DNSSEC</strong>.</p>
+
+        <h3>Regional OIDC for hosted clusters</h3>
+        <p>Every Hosted Control Plane needs an OIDC issuer so that in-cluster service accounts can assume AWS IAM roles (the standard IRSA pattern). In HyperFleet, each <strong>RC owns the S3 bucket and CloudFront distribution</strong> that serves that region's OIDC discovery documents and JWKS. Because hosted control planes actually run on an MC, MCs are granted <strong>cross-account write access</strong> into the RC-owned bucket to publish/update issuer documents for the clusters they host.</p>
+
+        <div class="diagram">
+          <svg viewBox="0 0 860 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Regional OIDC diagram">
+            <defs><marker id="arrow7" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#0B3D4A"/></marker></defs>
+            <rect x="30" y="25" width="260" height="115" rx="9" fill="#0B3D4A"/>
+            <text x="160" y="50" text-anchor="middle" font-family="IBM Plex Sans" font-size="13" font-weight="700" fill="#F7F4EF">Regional Cluster account</text>
+            <rect x="55" y="65" width="100" height="50" rx="6" fill="rgba(247,244,239,0.12)"/><text x="105" y="86" text-anchor="middle" font-family="IBM Plex Sans" font-size="10.5" fill="#F7F4EF">S3 bucket</text><text x="105" y="102" text-anchor="middle" font-family="IBM Plex Sans" font-size="9.5" fill="rgba(247,244,239,0.7)">OIDC docs</text>
+            <rect x="165" y="65" width="105" height="50" rx="6" fill="rgba(247,244,239,0.12)"/><text x="217" y="86" text-anchor="middle" font-family="IBM Plex Sans" font-size="10.5" fill="#F7F4EF">CloudFront</text><text x="217" y="102" text-anchor="middle" font-family="IBM Plex Sans" font-size="9.5" fill="rgba(247,244,239,0.7)">issuer URL</text>
+
+            <rect x="330" y="25" width="230" height="115" rx="9" fill="#124f61"/>
+            <text x="445" y="50" text-anchor="middle" font-family="IBM Plex Sans" font-size="13" font-weight="700" fill="#F7F4EF">Management Cluster account</text>
+            <rect x="355" y="65" width="180" height="50" rx="6" fill="rgba(247,244,239,0.12)"/>
+            <text x="445" y="86" text-anchor="middle" font-family="IBM Plex Sans" font-size="10.5" fill="#F7F4EF">Cross-account IAM role</text>
+            <text x="445" y="102" text-anchor="middle" font-family="IBM Plex Sans" font-size="9.5" fill="rgba(247,244,239,0.7)">writes issuer docs to RC S3</text>
+
+            <rect x="610" y="25" width="220" height="115" rx="9" fill="#ffffff" stroke="#C47B2D" stroke-width="2"/>
+            <text x="720" y="50" text-anchor="middle" font-family="IBM Plex Sans" font-size="13" font-weight="700" fill="#0B3D4A">Hosted Control Plane</text>
+            <rect x="630" y="65" width="180" height="50" rx="6" fill="#F7F4EF" stroke="#e2dcd1"/>
+            <text x="720" y="86" text-anchor="middle" font-family="IBM Plex Sans" font-size="10.5" fill="#1A2332">Service account tokens</text>
+            <text x="720" y="102" text-anchor="middle" font-family="IBM Plex Sans" font-size="9.5" fill="#5b6570">trust the RC-hosted issuer</text>
+
+            <path d="M290,90 L328,90" stroke="#0B3D4A" stroke-width="2" fill="none" marker-end="url(#arrow7)"/>
+            <path d="M560,90 L608,90" stroke="#0B3D4A" stroke-width="2" fill="none" marker-end="url(#arrow7)"/>
+            <text x="430" y="170" text-anchor="middle" font-family="IBM Plex Sans" font-size="10.5" fill="#5b6570">MC writes cross-account into the RC's S3+CloudFront OIDC endpoint; the HCP's tokens trust that issuer</text>
+          </svg>
+          <div class="caption">Fig. 7 — Regional OIDC ownership: RC hosts the endpoint, MC writes into it cross-account.</div>
+        </div>
+
+        <h3>Experimental: <code>aws-iam-authenticator</code></h3>
+        <p>An experimental track is trialing <strong><code>aws-iam-authenticator</code></strong> on hosted control planes — mapping AWS IAM identities directly onto Kubernetes RBAC for cluster access, similar to how it's used on plain EKS. This is explicitly experimental and not a GA access path today.</p>
+
+        <details class="ssme">
+          <summary>SSME depth: cross-account trust and DNS sharding rationale<span class="tag">Depth</span></summary>
+          <div class="ssme-body">
+            <p>The RC-owned OIDC bucket pattern keeps the issuer's trust root in one predictable place per region regardless of which (possibly many) MCs actually host the hosted control planes referencing it — simplifying customer IAM role trust policies, which only ever need to reference the RC's issuer URL, never an MC-specific one. MC-to-RC write access is scoped via a cross-account IAM role assumption, not shared credentials.</p>
+            <p>DNS zone sharding exists primarily to stay under Route 53 per-zone record-count practical limits and to avoid a single zone becoming a shared failure/rate-limit domain across an entire fleet; <code>deployment_name</code> forms the naming key used to route a given cluster's records to the correct shard. DNSSEC signing protects the chain against cache-poisoning-style attacks on the public resolution path.</p>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 8. OBSERVABILITY -->
+    <!-- ============================================================ -->
+    <section class="doc-section" id="observability">
+      <div class="content">
+        <h2><span class="num">08</span> Observability</h2>
+        <p class="section-sub">Metrics, logs, alerting, and how SREs actually look at any of it</p>
+
+        <div class="lede">
+          <div class="icon">i</div>
+          <div class="body"><span class="label">In one sentence</span>
+          Metrics flow from Management Clusters up to the Regional Cluster's Thanos/S3 store, logs split between app-focused Loki and infra-focused CloudWatch, and alerts fan out from AlertManager to PagerDuty — all reachable through a proper authenticated web UI instead of SSH tunnels.</div>
+        </div>
+
+        <h3>Metrics pipeline</h3>
+        <p>Each RC and MC runs its own <strong>Prometheus</strong> for local scraping. MC Prometheus instances <code>remote_write</code> their metrics to the RC through the <strong><code>rhobs-api-gateway</code></strong>, authenticated with <strong>SigV4</strong> — the same signing pattern used for the Platform API. On the RC, <strong>Thanos</strong> (run via a Thanos Operator) provides long-term storage backed by S3, with pods authenticating to AWS using <strong>Pod Identity</strong> rather than static credentials.</p>
+
+        <div class="diagram">
+          <svg viewBox="0 0 900 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Observability pipeline diagram">
+            <defs><marker id="arrow8" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#0B3D4A"/></marker></defs>
+            <rect x="20" y="20" width="190" height="70" rx="8" fill="#124f61"/>
+            <text x="115" y="45" text-anchor="middle" font-family="IBM Plex Sans" font-size="12" font-weight="700" fill="#F7F4EF">MC Prometheus</text>
+            <text x="115" y="63" text-anchor="middle" font-family="IBM Plex Sans" font-size="10" fill="rgba(247,244,239,0.75)">local scrape</text>
+            <text x="115" y="79" text-anchor="middle" font-family="IBM Plex Sans" font-size="9.5" fill="#C47B2D">remote_write (SigV4)</text>
+
+            <path d="M210,55 L253,55" stroke="#0B3D4A" stroke-width="2" marker-end="url(#arrow8)"/>
+            <rect x="258" y="20" width="180" height="70" rx="8" fill="#C47B2D"/>
+            <text x="348" y="50" text-anchor="middle" font-family="IBM Plex Sans" font-size="12" font-weight="700" fill="#1A2332">RHOBS API Gateway</text>
+            <text x="348" y="68" text-anchor="middle" font-family="IBM Plex Sans" font-size="10" fill="#1A2332">SigV4 auth</text>
+
+            <path d="M438,55 L481,55" stroke="#0B3D4A" stroke-width="2" marker-end="url(#arrow8)"/>
+            <rect x="486" y="20" width="200" height="70" rx="8" fill="#0B3D4A"/>
+            <text x="586" y="45" text-anchor="middle" font-family="IBM Plex Sans" font-size="12" font-weight="700" fill="#F7F4EF">RC: Thanos + S3</text>
+            <text x="586" y="63" text-anchor="middle" font-family="IBM Plex Sans" font-size="10" fill="rgba(247,244,239,0.75)">long-term store, Pod Identity</text>
+            <text x="586" y="78" text-anchor="middle" font-family="IBM Plex Sans" font-size="9.5" fill="#C47B2D">managed by Thanos Operator</text>
+
+            <rect x="20" y="115" width="190" height="60" rx="8" fill="#5b6570"/>
+            <text x="115" y="140" text-anchor="middle" font-family="IBM Plex Sans" font-size="12" font-weight="700" fill="#fff">App logs</text>
+            <text x="115" y="157" text-anchor="middle" font-family="IBM Plex Sans" font-size="10" fill="#e7eef0">Vector → Loki</text>
+
+            <rect x="258" y="115" width="220" height="60" rx="8" fill="#5b6570"/>
+            <text x="368" y="140" text-anchor="middle" font-family="IBM Plex Sans" font-size="12" font-weight="700" fill="#fff">Infra logs</text>
+            <text x="368" y="157" text-anchor="middle" font-family="IBM Plex Sans" font-size="10" fill="#e7eef0">CloudWatch + KMS, 365d retention</text>
+
+            <rect x="20" y="190" width="458" height="35" rx="8" fill="#fbf1e2" stroke="#C47B2D"/>
+            <text x="249" y="212" text-anchor="middle" font-family="IBM Plex Sans" font-size="11" fill="#0B3D4A">AlertManager fan-out → PagerDuty / webhooks / SNS (phase 2)</text>
+
+            <rect x="720" y="20" width="160" height="90" rx="8" fill="#ffffff" stroke="#0B3D4A" stroke-width="2"/>
+            <text x="800" y="48" text-anchor="middle" font-family="IBM Plex Sans" font-size="12" font-weight="700" fill="#0B3D4A">SRE UI</text>
+            <text x="800" y="66" text-anchor="middle" font-family="IBM Plex Sans" font-size="10" fill="#5b6570">ALB + OIDC auth</text>
+            <text x="800" y="83" text-anchor="middle" font-family="IBM Plex Sans" font-size="9.5" fill="#5b6570">replaces SSM port-forward</text>
+            <text x="800" y="98" text-anchor="middle" font-family="IBM Plex Sans" font-size="9.5" fill="#5b6570">tunnels</text>
+          </svg>
+          <div class="caption">Fig. 8 — Metrics, logs, alerting, and the SRE-facing UI.</div>
+        </div>
+
+        <h3>Logging</h3>
+        <ul>
+          <li><strong>Application logs</strong> — shipped by <strong>Vector</strong> into <strong>Loki</strong>, optimized for querying by cluster/namespace/workload.</li>
+          <li><strong>Infrastructure logs</strong> — sent to <strong>CloudWatch Logs</strong>, encrypted with <strong>KMS</strong>, retained for <strong>365 days</strong> to satisfy compliance/audit needs.</li>
+        </ul>
+
+        <h3>Alerting</h3>
+        <p><strong>AlertManager</strong> fans out firing alerts to multiple destinations: <strong>PagerDuty</strong> for on-call paging, generic <strong>webhooks</strong> for integrations, and (as a phase-2 addition) <strong>SNS</strong> topics to enable further downstream fan-out without changing AlertManager config again.</p>
+
+        <h3>SRE UI access</h3>
+        <p>Dashboards and internal tooling are served behind an <strong>ALB configured with native OIDC authentication</strong> — SREs log in through their normal identity provider and get a proper authenticated web session. This replaces the older pattern of tunneling in via <strong>SSM port-forwarding</strong> just to reach an internal dashboard, which was harder to audit and clunkier to use.</p>
+
+        <details class="ssme">
+          <summary>SSME depth: Thanos, Pod Identity, and gateway auth specifics<span class="tag">Depth</span></summary>
+          <div class="ssme-body">
+            <p>The Thanos Operator manages Thanos Sidecar/Receive/Store/Query components declaratively via CRDs, consistent with the platform's overall GitOps posture. Using EKS <strong>Pod Identity</strong> (rather than IRSA's OIDC-federation pattern or static IAM user credentials) for Thanos's S3 access keeps AWS credential issuance tied directly to the pod's Kubernetes service account without needing a separate per-cluster OIDC provider registration purely for this purpose.</p>
+            <p><code>rhobs-api-gateway</code> mirrors the same SigV4-over-API-Gateway pattern used for the customer-facing Platform API, so MC→RC telemetry traffic is authenticated the same way as customer traffic — one consistent AuthN story across the platform rather than a special case for internal metrics.</p>
+            <p>ALB native OIDC auth (the <code>authenticate-oidc</code> listener action) offloads the OIDC handshake to the load balancer itself, so backend services don't need to implement auth — a meaningful audit and simplicity improvement over SSM-tunnel access, which left no equivalent centralized access log.</p>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 9. SECURITY & OPERATIONAL ACCESS -->
+    <!-- ============================================================ -->
+    <section class="doc-section" id="security">
+      <div class="content">
+        <h2><span class="num">09</span> Security &amp; Operational Access</h2>
+        <p class="section-sub">Zero Operator Access, Trusted Actions, and what happens when someone really needs to look inside</p>
+
+        <div class="lede">
+          <div class="icon">i</div>
+          <div class="body"><span class="label">In one sentence</span>
+          The default is that no human has standing access to anything; routine operations happen through pre-approved automated actions, deeper investigation happens through a scoped and time-limited container, and true emergencies use a fully audited break-glass process.</div>
+        </div>
+
+        <h3>Zero Operator Access (ZOA)</h3>
+        <p><strong>ZOA</strong> is the platform's default security posture: there is <strong>no standing human access</strong> to any RC, MC, or hosted cluster infrastructure. No SRE holds a persistent kubeconfig or long-lived credential to production. Every access path is a deliberate, time-boxed exception to this default-deny baseline.</p>
+
+        <h3>Trusted Actions</h3>
+        <p>The <strong><code>rosa-trusted-actions</code></strong> repo defines a catalog of predefined operational actions — each one written as code, reviewed and approved through a normal pull request, and then invocable without a human ever logging into the target infrastructure. Every invocation is fully audited, and credentials used to execute the action are generated fresh and short-lived for that single run rather than being standing access.</p>
+
+        <h3><code>rosa-boundary</code>: bounded investigation</h3>
+        <p>When a Trusted Action isn't enough and genuine investigation is needed, <strong><code>rosa-boundary</code></strong> provides a scoped path: an SRE can launch an <strong>ECS Fargate investigation container</strong> with narrowly scoped, time-limited access — rather than falling back to standing cluster access. The container disappears when the investigation session ends.</p>
+
+        <h3>Break-glass</h3>
+        <p>For genuine emergencies where neither a Trusted Action nor a bounded investigation container is sufficient, break-glass SOPs still exist. Break-glass is not a way around the audit story, though — every break-glass action is fully logged and reviewed after the fact.</p>
+
+        <h3>Terraform resource adoption</h3>
+        <p>Because break-glass or other emergency interventions can sometimes involve manual changes made directly against AWS, a formal <strong>Terraform adoption</strong> process exists to bring those resources back under Terraform management (via import) afterward — closing the loop so infrastructure drifts back toward being fully declarative rather than accumulating undocumented manual state.</p>
+
+        <div class="diagram">
+          <svg viewBox="0 0 860 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Access tiers diagram">
+            <rect x="20" y="185" width="820" height="35" rx="6" fill="#0B3D4A"/>
+            <text x="430" y="207" text-anchor="middle" font-family="IBM Plex Sans" font-size="12" font-weight="700" fill="#F7F4EF">Baseline: Zero Operator Access — no standing human access, by default</text>
+
+            <rect x="30" y="110" width="240" height="60" rx="8" fill="#124f61"/>
+            <text x="150" y="135" text-anchor="middle" font-family="IBM Plex Sans" font-size="12" font-weight="700" fill="#F7F4EF">Trusted Actions</text>
+            <text x="150" y="153" text-anchor="middle" font-family="IBM Plex Sans" font-size="10" fill="rgba(247,244,239,0.75)">PR-approved · audited · routine</text>
+
+            <rect x="310" y="80" width="240" height="60" rx="8" fill="#124f61"/>
+            <text x="430" y="105" text-anchor="middle" font-family="IBM Plex Sans" font-size="12" font-weight="700" fill="#F7F4EF">rosa-boundary</text>
+            <text x="430" y="123" text-anchor="middle" font-family="IBM Plex Sans" font-size="10" fill="rgba(247,244,239,0.75)">bounded Fargate investigation</text>
+
+            <rect x="590" y="40" width="240" height="60" rx="8" fill="#C47B2D"/>
+            <text x="710" y="65" text-anchor="middle" font-family="IBM Plex Sans" font-size="12" font-weight="700" fill="#1A2332">Break-glass</text>
+            <text x="710" y="83" text-anchor="middle" font-family="IBM Plex Sans" font-size="10" fill="#1A2332">emergency only · fully audited</text>
+
+            <text x="150" y="30" text-anchor="middle" font-family="IBM Plex Sans" font-size="10.5" fill="#5b6570">most frequent, least sensitive</text>
+            <text x="710" y="20" text-anchor="middle" font-family="IBM Plex Sans" font-size="10.5" fill="#5b6570">rarest, most sensitive</text>
+          </svg>
+          <div class="caption">Fig. 9 — Escalating access tiers, all layered above a Zero Operator Access baseline.</div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Tier</th><th>Trigger</th><th>Duration</th><th>Audit</th></tr></thead>
+            <tbody>
+              <tr><td>Trusted Actions</td><td>Routine operational need matching an existing catalog action</td><td>Single invocation, ephemeral credentials</td><td>Full — PR history + invocation log</td></tr>
+              <tr><td><code>rosa-boundary</code></td><td>Investigation need beyond a canned action</td><td>Bounded session, ephemeral container</td><td>Full — session-scoped logging</td></tr>
+              <tr><td>Break-glass</td><td>Genuine emergency, no automated path available</td><td>As short as possible, manually closed out</td><td>Full — mandatory post-incident review</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <details class="ssme">
+          <summary>SSME depth: how ZOA changes the operating model<span class="tag">Depth</span></summary>
+          <div class="ssme-body">
+            <p>ZOA is a deliberate architectural choice, not just a policy: it's why HyperFleet has no dedicated "Regional-Access Cluster" (see the open FAQ items in Section 10) — the platform is built so that Trusted Actions and <code>rosa-boundary</code> together cover the access patterns a separate always-on access cluster would otherwise exist to provide, without introducing another piece of standing infrastructure and its own attack surface.</p>
+            <p><code>rosa-trusted-actions</code> actions are intentionally narrow and single-purpose (one action, one job) so that PR review can meaningfully evaluate blast radius before merge; credentials minted per-invocation are scoped to exactly what that action needs, following least-privilege by construction rather than by after-the-fact policy trimming.</p>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 10. TESTING, DR & PROCESS -->
+    <!-- ============================================================ -->
+    <section class="doc-section" id="testing">
+      <div class="content">
+        <h2><span class="num">10</span> Testing, DR &amp; Process</h2>
+        <p class="section-sub">How changes get validated, how the platform recovers, and what's still undecided</p>
+
+        <div class="lede">
+          <div class="icon">i</div>
+          <div class="body"><span class="label">In one sentence</span>
+          Most testing happens on disposable clusters that spin up and tear down automatically, disaster recovery leans on CLM being the durable source of truth, and a few big architectural questions are still openly unresolved.</div>
+        </div>
+
+        <h3>Testing</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Mechanism</th><th>Purpose</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Ephemeral e2e clusters</strong></td><td>Spun up per test run and torn down afterward; validate the full create/operate/delete lifecycle without polluting long-lived environments.</td></tr>
+              <tr><td><strong>k6 load testing</strong></td><td>Generates load against the Platform API and related services to validate performance under realistic traffic.</td></tr>
+              <tr><td><strong>Machine-type matrix</strong></td><td>Validates cluster behavior across the range of supported EC2 instance types.</td></tr>
+              <tr><td><strong>Janitor</strong></td><td>Automated cleanup process that finds and removes orphaned ephemeral test resources so they don't accumulate cost or drift.</td></tr>
+              <tr><td><strong>Long-lived int/stage</strong></td><td>Persistent integration and staging environments used for longer-running soak validation that ephemeral clusters aren't suited for.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Disaster recovery</h3>
+        <ul>
+          <li><strong>etcd backups</strong> from hosted control planes are shipped to a separate <strong>DR AWS account</strong>, isolated from the primary region's blast radius.</li>
+          <li><strong>CLM state</strong> is backed up <strong>cross-region</strong>, since CLM is the declarative source of truth for the entire region's fleet.</li>
+          <li>In a rebuild scenario, <strong>kube-applier's</strong> desired/status state does not need to be separately recovered — it can be <strong>rebuilt directly from CLM</strong>, because CLM is durable and kube-applier's job is purely to reconcile toward whatever CLM says.</li>
+        </ul>
+
+        <div class="diagram">
+          <svg viewBox="0 0 820 150" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Disaster recovery flow">
+            <defs><marker id="arrow9" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#0B3D4A"/></marker></defs>
+            <rect x="20" y="20" width="220" height="60" rx="8" fill="#0B3D4A"/>
+            <text x="130" y="45" text-anchor="middle" font-family="IBM Plex Sans" font-size="12" font-weight="700" fill="#F7F4EF">etcd snapshots</text>
+            <text x="130" y="63" text-anchor="middle" font-family="IBM Plex Sans" font-size="10" fill="rgba(247,244,239,0.75)">shipped to DR account</text>
+
+            <rect x="300" y="20" width="220" height="60" rx="8" fill="#124f61"/>
+            <text x="410" y="45" text-anchor="middle" font-family="IBM Plex Sans" font-size="12" font-weight="700" fill="#F7F4EF">CLM state</text>
+            <text x="410" y="63" text-anchor="middle" font-family="IBM Plex Sans" font-size="10" fill="rgba(247,244,239,0.75)">backed up cross-region</text>
+
+            <rect x="580" y="20" width="220" height="60" rx="8" fill="#C47B2D"/>
+            <text x="690" y="45" text-anchor="middle" font-family="IBM Plex Sans" font-size="12" font-weight="700" fill="#1A2332">kube-applier state</text>
+            <text x="690" y="63" text-anchor="middle" font-family="IBM Plex Sans" font-size="10" fill="#1A2332">rebuilt from CLM, not restored</text>
+
+            <path d="M300,50 L295,50" stroke="#0B3D4A" stroke-width="0" />
+            <path d="M410,80 L410,105 L690,105 L690,80" stroke="#5b6570" stroke-width="1.5" fill="none" marker-end="url(#arrow9)"/>
+            <text x="550" y="125" text-anchor="middle" font-family="IBM Plex Sans" font-size="10.5" fill="#5b6570">Recovery order: restore CLM first — everything else reconstructs from it</text>
+          </svg>
+          <div class="caption">Fig. 10 — DR priority: CLM is the durable anchor everything else rebuilds from.</div>
+        </div>
+
+        <h3>Process tooling</h3>
+        <ul>
+          <li><strong>Spec-to-PR agent</strong> — automation that takes a written spec/design doc and produces a draft implementation PR, accelerating the path from design to reviewable code.</li>
+          <li><strong>PR dashboard</strong> — a consolidated view of review status across the many repositories that make up HyperFleet, so reviewers and authors can track state without hopping between repos.</li>
+        </ul>
+
+        <h3>Open FAQ items — not yet finalized</h3>
+        <p>These are called out explicitly because they are genuinely open as of this writing, not because this guide is incomplete:</p>
+        <ul>
+          <li><strong>Central Control Plane location/technology</strong> — exactly where the thin central layer above regions will live, and what it will run on, is not yet finalized.</li>
+          <li><strong>AuthZ final design</strong> — customer-supplied IAM roles vs. Kessel remains an open decision (see <a href="#identity">Section 7</a>).</li>
+          <li><strong>No dedicated Regional-Access Cluster</strong> — this was considered and explicitly decided against; <strong>Zero Operator Access</strong> plus Trusted Actions/<code>rosa-boundary</code> is the chosen alternative instead of standing up a separate always-on access cluster (see <a href="#security">Section 9</a>).</li>
+        </ul>
+
+        <details class="ssme">
+          <summary>SSME depth: recovery ordering and test-environment lifecycle<span class="tag">Depth</span></summary>
+          <div class="ssme-body">
+            <p>Because kube-applier is purely a reconciler over CLM-derived desired state, DR runbooks should treat CLM restoration as the critical first step; kube-applier's DynamoDB tables are treated as a cache of CLM, not as independent state requiring their own backup/restore procedure. etcd snapshots remain necessary because they hold data CLM does not model (the actual hosted control plane's Kubernetes object state), so both recovery paths (CLM-driven infra state + etcd-driven cluster data) run in parallel, not sequentially, but CLM comes first operationally since MCs/kube-applier need it to know what should exist at all.</p>
+            <p>The janitor process matters operationally because ephemeral e2e environments that fail to tear down cleanly (e.g., a test run that crashes mid-suite) would otherwise silently accumulate cost and IAM/network sprawl; janitor sweeps are the safety net for that failure mode.</p>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 11. REPO MAP -->
+    <!-- ============================================================ -->
+    <section class="doc-section" id="repos">
+      <div class="content">
+        <h2><span class="num">11</span> Repository Map</h2>
+        <p class="section-sub">Where the code that builds this platform actually lives</p>
+
+        <div class="lede">
+          <div class="icon">i</div>
+          <div class="body"><span class="label">In one sentence</span>
+          HyperFleet is split across a small number of focused repos rather than one monolith — infrastructure, API, CLI, and security tooling each have their own home.</div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Repository</th><th>Contains</th></tr></thead>
+            <tbody>
+              <tr><td><code>openshift-online/rosa-hyperfleet</code></td><td>Core platform infrastructure: Terraform modules, pipelines, GitOps config (<code>argocd/config</code>), and the services that make up the RC/MC layers.</td></tr>
+              <tr><td><code>rosa-hyperfleet-api</code></td><td>The Platform API service — the public-facing API surface for creating and managing clusters.</td></tr>
+              <tr><td><code>rosa-hyperfleet-cli</code></td><td>The <code>rosactl</code> command-line tool used by engineers and automation to interact with the Platform API.</td></tr>
+              <tr><td><code>rosa-boundary</code></td><td>The bounded, ephemeral ECS Fargate investigation container used for scoped operator access.</td></tr>
+              <tr><td><code>rosa-trusted-actions</code></td><td>The catalog of PR-approved, audited, ephemeral operational actions that support Zero Operator Access.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="repo-list">
+          <span class="repo-chip">github.com/openshift-online/rosa-hyperfleet</span>
+          <span class="repo-chip">rosa-hyperfleet-api</span>
+          <span class="repo-chip">rosa-hyperfleet-cli</span>
+          <span class="repo-chip">rosa-boundary</span>
+          <span class="repo-chip">rosa-trusted-actions</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 12. GLOSSARY -->
+    <!-- ============================================================ -->
+    <section class="doc-section" id="glossary">
+      <div class="content">
+        <h2><span class="num">12</span> Glossary</h2>
+        <p class="section-sub">Every acronym and term used in this guide, alphabetized</p>
+
+        <dl class="glossary">
+          <dt>ALB</dt><dd>Application Load Balancer — used to front the SRE UI with native OIDC authentication.</dd>
+          <dt>ApplicationSet</dt><dd>ArgoCD feature for generating many <code>Application</code> resources from a template; HyperFleet uses a matrix generator (cluster identity × chart list).</dd>
+          <dt>ArgoCD</dt><dd>GitOps continuous-delivery tool that keeps each RC/MC's deployed state in sync with Git.</dd>
+          <dt>AuthZ</dt><dd>Authorization — the (currently unfinalized) system deciding what an authenticated identity is allowed to do.</dd>
+          <dt>Bottlerocket</dt><dd>AWS's minimal, container-optimized Linux distribution, run in FIPS mode on MC node pools for FedRAMP compliance.</dd>
+          <dt>CLM</dt><dd>Cluster Lifecycle Manager — the RC's declarative source of truth (RDS/Aurora) for every cluster's desired state, exposed via the HyperFleet API.</dd>
+          <dt>DNSSEC</dt><dd>DNS Security Extensions — cryptographically signs DNS records to prevent tampering/spoofing.</dd>
+          <dt>DynamoDB</dt><dd>AWS managed key-value store; holds kube-applier's desired/status state.</dd>
+          <dt>ECS Fargate</dt><dd>Serverless container execution used for one-time bootstrap tasks and the <code>rosa-boundary</code> investigation container.</dd>
+          <dt>EKS</dt><dd>Amazon Elastic Kubernetes Service — the underlying platform for RCs and MCs.</dd>
+          <dt>FedRAMP</dt><dd>US federal compliance program driving requirements like FIPS-mode node images.</dd>
+          <dt>FIPS</dt><dd>Federal Information Processing Standards — cryptographic modules required for certain compliance regimes.</dd>
+          <dt>HC</dt><dd>Hosted Cluster — the customer-facing ROSA HCP cluster (control plane on MC, workers in customer account).</dd>
+          <dt>HyperShift</dt><dd>The upstream OpenShift project/operator that implements Hosted Control Planes.</dd>
+          <dt>IRSA</dt><dd>IAM Roles for Service Accounts — the OIDC-federation pattern letting Kubernetes service accounts assume AWS IAM roles.</dd>
+          <dt>Kessel</dt><dd>Red Hat's relationship-based authorization system; one candidate for HyperFleet's final AuthZ design.</dd>
+          <dt>kube-applier</dt><dd>Reconciler that applies CLM's desired state (via DynamoDB) onto the target MC; replaces the legacy Maestro pull agent.</dd>
+          <dt>Loki</dt><dd>Log aggregation system used for application logs, fed by Vector.</dd>
+          <dt>Maestro</dt><dd>The legacy MQTT/AWS IoT Core-based agent-pull mechanism that kube-applier + DynamoDB supersedes.</dd>
+          <dt>MC</dt><dd>Management Cluster — per-region EKS cluster hosting HyperShift Hosted Control Planes.</dd>
+          <dt>MCR</dt><dd>Management Cluster Registry — tracks MC capacity/placement and scales MCs up or out.</dd>
+          <dt>OIDC</dt><dd>OpenID Connect — identity protocol used both for hosted-cluster service-account federation and SRE UI login.</dd>
+          <dt>Pod Identity</dt><dd>EKS mechanism for granting AWS IAM permissions to pods without static credentials or IRSA-style OIDC setup.</dd>
+          <dt>rosactl</dt><dd>The CLI binary shipped from <code>rosa-hyperfleet-cli</code>.</dd>
+          <dt>rosa-boundary</dt><dd>Repo/tool providing the bounded, ephemeral Fargate investigation container.</dd>
+          <dt>rosa-trusted-actions</dt><dd>Repo/catalog of PR-approved, audited, ephemeral operational actions.</dd>
+          <dt>RC</dt><dd>Regional Cluster — per-region EKS cluster running platform/control services.</dd>
+          <dt>RHOBS</dt><dd>Red Hat Observability Service platform; <code>rhobs-api-gateway</code> handles MC→RC metrics traffic.</dd>
+          <dt>SigV4</dt><dd>AWS Signature Version 4 — the request-signing scheme used to authenticate to the Platform API and RHOBS gateway.</dd>
+          <dt>SNS</dt><dd>Simple Notification Service — a phase-2 AlertManager fan-out destination.</dd>
+          <dt>SSME</dt><dd>Senior Site/Software Maintenance Engineer — this guide's most advanced target audience.</dd>
+          <dt>Tekton</dt><dd>Kubernetes-native CI/CD pipeline engine used within RCs.</dd>
+          <dt>Terraform</dt><dd>Infrastructure-as-code tool used for all account/cluster provisioning modules.</dd>
+          <dt>Thanos</dt><dd>Long-term, highly-available Prometheus storage layer, backed by S3 on the RC.</dd>
+          <dt>Vector</dt><dd>Log shipping agent forwarding application logs into Loki.</dd>
+          <dt>VPC Link</dt><dd>API Gateway feature for privately routing to internal resources (here, an ALB) without traversing the public internet.</dd>
+          <dt>ZOA</dt><dd>Zero Operator Access — the platform's default posture of no standing human access to infrastructure.</dd>
+        </dl>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 13. SOURCES -->
+    <!-- ============================================================ -->
+    <section class="doc-section" id="sources">
+      <div class="content">
+        <h2><span class="num">13</span> Sources &amp; Further Reading</h2>
+        <p class="section-sub">Repos cited throughout this guide</p>
+
+        <div class="lede">
+          <div class="icon">i</div>
+          <div class="body"><span class="label">In one sentence</span>
+          This guide synthesizes internal HyperFleet architecture discussions and design material; the repos below are the primary source-of-truth for code, current design decisions, and anything that has changed since this document was written.</div>
+        </div>
+
+        <ul>
+          <li><code>openshift-online/rosa-hyperfleet</code> — core platform infrastructure, Terraform modules, and GitOps configuration.</li>
+          <li><code>rosa-hyperfleet-api</code> — the Platform API implementation.</li>
+          <li><code>rosa-hyperfleet-cli</code> — the <code>rosactl</code> CLI.</li>
+          <li><code>rosa-boundary</code> — bounded investigation tooling.</li>
+          <li><code>rosa-trusted-actions</code> — audited operational action catalog.</li>
+        </ul>
+        <p>This is a living platform. For anything marked "pending" or "experimental" in this guide (AuthZ final design, <code>aws-iam-authenticator</code>, the phase-2 SNS alerting path, the Central Control Plane's eventual location/technology), treat the linked repos and current design docs as authoritative over this guide if they disagree.</p>
+      </div>
+    </section>
+
+    <footer class="doc-footer">
+      <div class="content">
+        <p><strong>ROSA HyperFleet — Architecture Guide.</strong> Internal Red Hat engineering reference. Written for engineers ranging from new to the platform through SSME depth. Content reflects the architecture as understood at time of writing and should be reconciled against the repositories in Section 13 for anything time-sensitive.</p>
+      </div>
+    </footer>
+  </main>
+</div>
+
+<script>
+  (function(){
+    var links = Array.prototype.slice.call(document.querySelectorAll('.toc a[href^="#"]'));
+    var sections = links.map(function(a){ return document.querySelector(a.getAttribute('href')); }).filter(Boolean);
+    var toggle = document.getElementById('toc-toggle');
+
+    function setActive(){
+      var scrollPos = window.scrollY + 140;
+      var current = sections[0];
+      for (var i = 0; i < sections.length; i++){
+        if (sections[i] && sections[i].offsetTop <= scrollPos) current = sections[i];
+      }
+      links.forEach(function(a){ a.classList.remove('active'); });
+      if (current){
+        var match = links.find(function(a){ return a.getAttribute('href') === '#' + current.id; });
+        if (match) match.classList.add('active');
+      }
+    }
+    window.addEventListener('scroll', setActive, {passive:true});
+    setActive();
+
+    links.forEach(function(a){
+      a.addEventListener('click', function(){
+        if (toggle) toggle.checked = false;
+      });
+    });
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,1729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ROSA HCP &amp; HyperFleet — Visual Architecture Atlas</title>
+<meta name="description" content="A diagrams-only companion atlas: illustrated architecture of ROSA with Hosted Control Planes (today) and HyperFleet (future regional platform)." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --teal:#0B3D4A;
+  --teal-2:#124a59;
+  --amber:#C47B2D;
+  --amber-2:#a6641f;
+  --cream:#F7F4EF;
+  --ink:#1A2332;
+  --paper:#FFFFFF;
+  --line:#d9d2c6;
+  --line-soft:rgba(26,35,50,.10);
+  --teal-tint:rgba(11,61,74,.06);
+  --teal-tint-2:rgba(11,61,74,.1);
+  --amber-tint:rgba(196,123,45,.1);
+  --shadow:0 1px 2px rgba(26,35,50,.04), 0 8px 24px rgba(26,35,50,.07);
+  --radius:12px;
+  --maxw:1420px;
+  --toc-w:280px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  background:var(--cream);
+  color:var(--ink);
+  font-family:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  font-size:16px;
+  line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,h4{
+  font-family:"Source Serif 4",Georgia,serif;
+  color:var(--teal);
+  line-height:1.2;
+  margin:0 0 .3em;
+  font-weight:600;
+}
+p{margin:0 0 1em}
+a{color:var(--teal-2); text-decoration-color:rgba(11,61,74,.35)}
+a:hover{color:var(--amber-2)}
+code{
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  font-size:.86em; background:var(--teal-tint); border:1px solid var(--line);
+  border-radius:5px; padding:.1em .42em; color:var(--teal);
+}
+
+/* ============ Skip link ============ */
+.skip-link{
+  position:absolute; left:-999px; top:0; background:var(--teal); color:#fff;
+  padding:.6em 1em; z-index:200; border-radius:0 0 8px 0;
+}
+.skip-link:focus{left:0}
+
+/* ============ Top bar ============ */
+.topbar{
+  background:var(--teal);
+  color:var(--cream);
+  position:relative;
+  overflow:hidden;
+}
+.topbar::before{
+  content:"";
+  position:absolute; inset:0;
+  background:
+    radial-gradient(600px 300px at 85% -10%, rgba(196,123,45,.28), transparent 60%),
+    radial-gradient(500px 260px at 10% 120%, rgba(196,123,45,.14), transparent 60%);
+  pointer-events:none;
+}
+.topbar-inner{
+  max-width:var(--maxw); margin:0 auto; padding:2.4em 2.4em 2em;
+  position:relative; z-index:1;
+}
+.eyebrow{
+  display:inline-flex; align-items:center; gap:.5em;
+  font-family:"IBM Plex Sans"; font-weight:600; font-size:.72rem;
+  letter-spacing:.14em; text-transform:uppercase;
+  color:#F2C48A;
+  margin-bottom:.9em;
+}
+.eyebrow .dot{width:6px;height:6px;border-radius:50%;background:var(--amber)}
+.topbar h1{
+  color:#fff; font-size:clamp(1.9rem,3.4vw,2.6rem); max-width:32ch; margin-bottom:.4em;
+}
+.topbar .lede{
+  color:rgba(247,244,239,.85); max-width:66ch; font-size:1.04rem; margin-bottom:1.3em;
+}
+.crosslinks{display:flex; flex-wrap:wrap; gap:.7em}
+.xlink{
+  display:inline-flex; align-items:center; gap:.5em;
+  background:rgba(247,244,239,.08); border:1px solid rgba(247,244,239,.25);
+  color:#fff; text-decoration:none; font-size:.86rem; font-weight:600;
+  padding:.55em 1em; border-radius:100px; transition:background .15s, border-color .15s, transform .15s;
+}
+.xlink:hover{background:rgba(196,123,45,.32); border-color:rgba(196,123,45,.6); transform:translateY(-1px); color:#fff}
+.xlink .arrow{color:#F2C48A}
+.xlink.ghost{background:transparent}
+
+/* ============ Layout shell ============ */
+.shell{
+  max-width:var(--maxw); margin:0 auto;
+  display:grid;
+  grid-template-columns:var(--toc-w) 1fr;
+  gap:2.2em;
+  padding:2.2em 2.4em 4em;
+  align-items:start;
+}
+.toc{
+  position:sticky; top:1.4em;
+  align-self:start;
+  background:var(--paper);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:1.3em 1.2em 1.5em;
+  box-shadow:var(--shadow);
+  max-height:calc(100vh - 2.8em);
+  overflow-y:auto;
+}
+.toc-title{
+  font-family:"Source Serif 4",serif; font-weight:700; color:var(--teal);
+  font-size:1.02rem; margin-bottom:.9em; padding-bottom:.7em; border-bottom:1px solid var(--line);
+}
+.toc-group + .toc-group{margin-top:1.3em}
+.toc-group-title{
+  font-size:.68rem; font-weight:700; letter-spacing:.09em; text-transform:uppercase;
+  color:var(--amber-2); margin-bottom:.55em; display:flex; align-items:baseline; gap:.4em;
+}
+.toc-group-title small{font-weight:500; text-transform:none; letter-spacing:0; color:#8a8375; font-size:.92em}
+.toc a{
+  display:block; font-size:.87rem; line-height:1.35; color:#3d4a55; text-decoration:none;
+  padding:.4em .55em; border-radius:7px; margin:.05em 0;
+  border-left:2px solid transparent;
+}
+.toc a:hover{background:var(--teal-tint); color:var(--teal)}
+.toc a.active{background:var(--teal-tint-2); color:var(--teal); border-left-color:var(--amber); font-weight:600}
+.toc a b{color:var(--amber-2); font-weight:700; margin-right:.3em}
+
+main{min-width:0}
+.section-lead{margin-bottom:1.8em}
+.section-lead h2{font-size:1.5rem; color:var(--teal); margin-bottom:.3em}
+.section-lead p{color:#4a5560; max-width:76ch}
+.section-divider{
+  display:flex; align-items:center; gap:1em; margin:2.6em 0 1.8em;
+}
+.section-divider .tag{
+  font-size:.72rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase;
+  color:#fff; background:var(--teal); padding:.45em 1em; border-radius:100px; white-space:nowrap;
+}
+.section-divider.future .tag{background:var(--amber-2)}
+.section-divider hr{flex:1; border:none; border-top:1px solid var(--line); margin:0}
+
+/* ============ Diagram cards ============ */
+.dcard{
+  background:var(--paper);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  padding:1.8em 2em 2em;
+  margin-bottom:1.8em;
+  scroll-margin-top:1.4em;
+}
+.dcard-head{display:flex; align-items:flex-start; gap:.85em; margin-bottom:.35em}
+.dnum{
+  flex:none;
+  font-family:"IBM Plex Sans"; font-weight:700; font-size:.78rem;
+  color:#fff; background:var(--amber); width:2em; height:2em; border-radius:8px;
+  display:flex; align-items:center; justify-content:center; margin-top:.15em;
+}
+.dcard h2{font-size:1.28rem; margin-bottom:0}
+.dcap{color:#4a5560; max-width:80ch; font-size:.97rem; margin:.5em 0 1.3em}
+.dsvg-wrap{
+  background:var(--cream);
+  border:1px solid var(--line);
+  border-radius:9px;
+  padding:.6em;
+  overflow-x:auto;
+}
+.dsvg-wrap svg{display:block; width:100%; height:auto; min-height:320px}
+.dlegend{
+  display:flex; flex-wrap:wrap; gap:.5em 1.4em; margin:1.1em 0 0; padding:0; list-style:none;
+  font-size:.83rem; color:#4a5560;
+}
+.dlegend li{display:flex; align-items:center; gap:.5em}
+.ldot{width:11px; height:11px; border-radius:3px; flex:none; display:inline-block; border:1.5px solid transparent}
+.ldot.teal{background:var(--teal)}
+.ldot.teal-tint{background:rgba(11,61,74,.12); border-color:var(--teal)}
+.ldot.amber{background:var(--amber)}
+.ldot.amber-tint{background:rgba(196,123,45,.16); border-color:var(--amber)}
+.ldot.white{background:#fff; border-color:var(--line)}
+.ldot.dash{background:none; border:none; width:18px; height:0; border-top:2px dashed var(--amber-2)}
+
+footer{
+  max-width:var(--maxw); margin:0 auto; padding:1em 2.4em 3em;
+  color:#7c766a; font-size:.85rem; text-align:center;
+}
+footer .fnote{border-top:1px solid var(--line); padding-top:1.6em}
+
+/* ============ Diagram SVG helper classes ============ */
+.dg{font-family:"IBM Plex Sans",sans-serif}
+.dg .t1{font-family:"Source Serif 4",serif; font-weight:700; fill:#0B3D4A}
+.dg .t2{font-family:"Source Serif 4",serif; font-weight:600; fill:#0B3D4A}
+.dg .lbl{fill:#1A2332; font-weight:500}
+.dg .lbl-b{fill:#1A2332; font-weight:700}
+.dg .lbl-sm{fill:#5b6672; font-size:11px}
+.dg .lbl-white{fill:#F7F4EF; font-weight:600}
+.dg .lbl-white-sm{fill:rgba(247,244,239,.82); font-size:10.5px}
+.dg .lbl-amber{fill:#a6641f; font-weight:700}
+.dg .lbl-teal{fill:#0B3D4A; font-weight:700}
+.dg .mono-lbl{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; fill:#0B3D4A; font-size:11.5px}
+.dg .box{fill:#fff; stroke:#d9d2c6; stroke-width:1.6}
+.dg .box-teal{fill:#0B3D4A; stroke:#0B3D4A}
+.dg .box-teal2{fill:#124a59; stroke:#0B3D4A}
+.dg .box-teal-tint{fill:rgba(11,61,74,.07); stroke:#0B3D4A; stroke-width:1.6}
+.dg .box-teal-tint2{fill:rgba(11,61,74,.14); stroke:#0B3D4A; stroke-width:1.6}
+.dg .box-amber{fill:#C47B2D; stroke:#a6641f}
+.dg .box-amber-tint{fill:rgba(196,123,45,.13); stroke:#C47B2D; stroke-width:1.6}
+.dg .box-cream{fill:#F7F4EF; stroke:#d9d2c6; stroke-width:1.6}
+.dg .box-ghost{fill:none; stroke:#b9bfc7; stroke-width:1.6; stroke-dasharray:5 4}
+.dg .box-danger{fill:rgba(166,44,44,.08); stroke:#a62c2c; stroke-width:1.6}
+.dg .ln{stroke:#0B3D4A; stroke-width:2; fill:none}
+.dg .ln-amber{stroke:#C47B2D; stroke-width:2; fill:none}
+.dg .ln-thin{stroke:#8a93a0; stroke-width:1.4; fill:none}
+.dg .ln-dash{stroke-dasharray:6 5}
+.dg .ln-dash-sm{stroke-dasharray:3 3.5}
+.dg .ln-white{stroke:#F7F4EF; stroke-width:2; fill:none}
+.dg .num-circle{fill:#0B3D4A}
+.dg .num-text{fill:#fff; font-weight:700; text-anchor:middle}
+.dg .pill{fill:#fff; stroke:#d9d2c6; stroke-width:1.4}
+.dg .pill-amber{fill:#C47B2D}
+.dg .divider{stroke:#d9d2c6; stroke-width:1.4; stroke-dasharray:4 4}
+
+/* mobile */
+@media (max-width:980px){
+  .shell{grid-template-columns:1fr; padding:1.4em 1.2em 3em; gap:1.2em}
+  .toc{
+    position:static; max-height:none; overflow:visible;
+    display:flex; flex-wrap:nowrap; overflow-x:auto; gap:.3em; padding:.9em .9em;
+  }
+  .toc-title{display:none}
+  .toc-group{flex:none; margin:0 !important; display:flex; align-items:center; gap:.35em}
+  .toc-group-title{margin-bottom:0; white-space:nowrap}
+  .toc a{white-space:nowrap}
+  .dcard{padding:1.3em 1.2em 1.5em}
+  .topbar-inner{padding:1.8em 1.3em 1.6em}
+}
+</style>
+</head>
+<body>
+<a href="#main" class="skip-link">Skip to diagrams</a>
+
+<!-- shared SVG marker sprite, referenced by url(#id) from every diagram below -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#0B3D4A"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#C47B2D"/>
+    </marker>
+    <marker id="arrow-grey" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#8a93a0"/>
+    </marker>
+    <marker id="arrow-white" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#F7F4EF"/>
+    </marker>
+  </defs>
+</svg>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="eyebrow"><span class="dot"></span> Visual atlas · diagrams only</div>
+    <h1>ROSA HCP &amp; HyperFleet — Architecture Diagrams Atlas</h1>
+    <p class="lede">A picture-first companion to the two text guides. Every diagram on this page is a self-contained illustration — read the captions, follow the arrows, skip the prose elsewhere.</p>
+    <div class="crosslinks">
+      <a class="xlink" href="rosa-hcp-architecture-guide.html">Read the ROSA HCP text guide <span class="arrow">→</span></a>
+      <a class="xlink" href="hyperfleet-architecture-guide.html">Read the HyperFleet text guide <span class="arrow">→</span></a>
+      <a class="xlink ghost" href="index.html">All guides</a>
+    </div>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="toc" aria-label="Diagram index">
+    <div class="toc-title">Diagram index</div>
+    <div class="toc-group">
+      <div class="toc-group-title">ROSA HCP <small>(today)</small></div>
+      <a href="#d1"><b>01</b>Standalone vs HyperShift</a>
+      <a href="#d2"><b>02</b>ROSA HCP account placement</a>
+      <a href="#d3"><b>03</b>Classic vs HCP at a glance</a>
+      <a href="#d4"><b>04</b>HyperShift object hierarchy</a>
+      <a href="#d5"><b>05</b>Cluster create sequence</a>
+      <a href="#d6"><b>06</b>Node bootstrap path</a>
+      <a href="#d7"><b>07</b>Konnectivity tunnel</a>
+      <a href="#d8"><b>08</b>STS / OIDC credential flow</a>
+      <a href="#d9"><b>09</b>Public vs private API</a>
+    </div>
+    <div class="toc-group">
+      <div class="toc-group-title">HyperFleet <small>(future)</small></div>
+      <a href="#d10"><b>10</b>HQ vs regional harbors</a>
+      <a href="#d11"><b>11</b>Three layers in a region</a>
+      <a href="#d12"><b>12</b>Account topology</a>
+      <a href="#d13"><b>13</b>Pipeline hierarchy</a>
+      <a href="#d14"><b>14</b>Private EKS bootstrap</a>
+      <a href="#d15"><b>15</b>ApplicationSet matrix</a>
+      <a href="#d16"><b>16</b>Day-to-day request path</a>
+      <a href="#d17"><b>17</b>Regional DNS hierarchy</a>
+      <a href="#d18"><b>18</b>Regional OIDC ownership</a>
+      <a href="#d19"><b>19</b>Observability pipeline</a>
+      <a href="#d20"><b>20</b>ZOA / Trusted Actions</a>
+      <a href="#d21"><b>21</b>DR sketch</a>
+    </div>
+  </nav>
+
+  <main id="main">
+    <div class="section-lead">
+      <h2>ROSA HCP — the product today</h2>
+      <p>How Hosted Control Planes place, create, and run clusters on AWS: account split, object model, bootstrap paths, tunnels, and credentials.</p>
+    </div>
+
+    <section class="dcard" id="d1">
+      <div class="dcard-head"><span class="dnum">01</span><h2>Standalone OpenShift vs. HyperShift</h2></div>
+      <p class="dcap">Standalone clusters each carry their own control plane. HyperShift moves every control plane into a pod on a shared management cluster — workers are all that remain on the tenant side.</p>
+      <div class="dsvg-wrap">
+        <svg class="dg" viewBox="0 0 900 480" role="img" aria-label="Comparison of standalone OpenShift clusters, each with an embedded control plane, versus HyperShift, where one management cluster hosts many control planes as pods linked to separate worker fleets">
+          <text x="225" y="34" class="t2" font-size="16" text-anchor="middle">Standalone OpenShift</text>
+          <text x="225" y="53" class="lbl-sm" text-anchor="middle">control plane embedded in every cluster</text>
+          <line x1="450" y1="20" x2="450" y2="462" class="ln-thin ln-dash"/>
+          <text x="675" y="34" class="t2" font-size="16" text-anchor="middle">HyperShift (ROSA HCP)</text>
+          <text x="675" y="53" class="lbl-sm" text-anchor="middle">control planes run as pods, shared infra</text>
+
+          <!-- Left: 3 standalone clusters -->
+          <g>
+            <rect x="40" y="72" width="370" height="104" rx="10" class="box-cream"/>
+            <text x="55" y="92" class="lbl-b" font-size="12.5">Cluster A</text>
+            <rect x="55" y="100" width="150" height="58" rx="6" class="box-teal-tint"/>
+            <text x="130" y="123" class="lbl" font-size="11.5" text-anchor="middle">Control plane</text>
+            <text x="130" y="138" class="lbl-sm" text-anchor="middle">API ×3 + etcd ×3</text>
+            <rect x="240" y="100" width="150" height="58" rx="6" class="box"/>
+            <text x="315" y="123" class="lbl" font-size="11.5" text-anchor="middle">Worker nodes</text>
+            <text x="315" y="138" class="lbl-sm" text-anchor="middle">apps + infra</text>
+            <line x1="205" y1="129" x2="238" y2="129" class="ln" marker-end="url(#arrow)"/>
+          </g>
+          <g>
+            <rect x="40" y="188" width="370" height="104" rx="10" class="box-cream"/>
+            <text x="55" y="208" class="lbl-b" font-size="12.5">Cluster B</text>
+            <rect x="55" y="216" width="150" height="58" rx="6" class="box-teal-tint"/>
+            <text x="130" y="239" class="lbl" font-size="11.5" text-anchor="middle">Control plane</text>
+            <text x="130" y="254" class="lbl-sm" text-anchor="middle">API ×3 + etcd ×3</text>
+            <rect x="240" y="216" width="150" height="58" rx="6" class="box"/>
+            <text x="315" y="239" class="lbl" font-size="11.5" text-anchor="middle">Worker nodes</text>
+            <text x="315" y="254" class="lbl-sm" text-anchor="middle">apps + infra</text>
+            <line x1="205" y1="245" x2="238" y2="245" class="ln" marker-end="url(#arrow)"/>
+          </g>
+          <g>
+            <rect x="40" y="304" width="370" height="104" rx="10" class="box-cream"/>
+            <text x="55" y="324" class="lbl-b" font-size="12.5">Cluster C</text>
+            <rect x="55" y="332" width="150" height="58" rx="6" class="box-teal-tint"/>
+            <text x="130" y="355" class="lbl" font-size="11.5" text-anchor="middle">Control plane</text>
+            <text x="130" y="370" class="lbl-sm" text-anchor="middle">API ×3 + etcd ×3</text>
+            <rect x="240" y="332" width="150" height="58" rx="6" class="box"/>
+            <text x="315" y="355" class="lbl" font-size="11.5" text-anchor="middle">Worker nodes</text>
+            <text x="315" y="370" class="lbl-sm" text-anchor="middle">apps + infra</text>
+            <line x1="205" y1="361" x2="238" y2="361" class="ln" marker-end="url(#arrow)"/>
+          </g>
+          <text x="225" y="436" class="lbl-sm" text-anchor="middle" font-size="12">9 control-plane nodes total — each cluster pays its own control-plane tax</text>
+
+          <!-- Right: management cluster with HCP pods -->
+          <rect x="490" y="72" width="380" height="128" rx="10" class="box-teal-tint2"/>
+          <text x="505" y="94" class="lbl-teal" font-size="12.5">Management cluster</text>
+          <rect x="505" y="104" width="105" height="80" rx="8" class="box-teal"/>
+          <text x="557" y="130" class="lbl-white" font-size="11.5" text-anchor="middle">HCP: A</text>
+          <text x="557" y="146" class="lbl-white-sm" text-anchor="middle">API+etcd pods</text>
+          <rect x="622" y="104" width="105" height="80" rx="8" class="box-teal"/>
+          <text x="674" y="130" class="lbl-white" font-size="11.5" text-anchor="middle">HCP: B</text>
+          <text x="674" y="146" class="lbl-white-sm" text-anchor="middle">API+etcd pods</text>
+          <rect x="739" y="104" width="105" height="80" rx="8" class="box-teal"/>
+          <text x="791" y="130" class="lbl-white" font-size="11.5" text-anchor="middle">HCP: C</text>
+          <text x="791" y="146" class="lbl-white-sm" text-anchor="middle">API+etcd pods</text>
+
+          <line x1="557" y1="184" x2="557" y2="296" class="ln-amber ln-dash" marker-end="url(#arrow-amber)"/>
+          <line x1="674" y1="184" x2="674" y2="296" class="ln-amber ln-dash" marker-end="url(#arrow-amber)"/>
+          <line x1="791" y1="184" x2="791" y2="296" class="ln-amber ln-dash" marker-end="url(#arrow-amber)"/>
+          <text x="674" y="245" class="lbl-amber" font-size="10.5" text-anchor="middle">PrivateLink / Konnectivity</text>
+
+          <rect x="505" y="300" width="105" height="70" rx="8" class="box"/>
+          <text x="557" y="330" class="lbl" font-size="11.5" text-anchor="middle">Worker fleet A</text>
+          <rect x="622" y="300" width="105" height="70" rx="8" class="box"/>
+          <text x="674" y="330" class="lbl" font-size="11.5" text-anchor="middle">Worker fleet B</text>
+          <rect x="739" y="300" width="105" height="70" rx="8" class="box"/>
+          <text x="791" y="330" class="lbl" font-size="11.5" text-anchor="middle">Worker fleet C</text>
+          <text x="675" y="436" class="lbl-sm" text-anchor="middle" font-size="12">1 shared management cluster hosts many tenants' control planes as pods</text>
+        </svg>
+      </div>
+      <ul class="dlegend">
+        <li><span class="ldot teal-tint"></span>Control plane (API + etcd)</li>
+        <li><span class="ldot teal"></span>Hosted control plane pod</li>
+        <li><span class="ldot white"></span>Worker nodes</li>
+        <li><span class="ldot dash"></span>Network path to workers</li>
+      </ul>
+    </section>
+    <section class="dcard" id="d2">
+      <div class="dcard-head"><span class="dnum">02</span><h2>ROSA HCP account placement</h2></div>
+      <p class="dcap">The control plane lives in Red Hat's AWS account, multi-AZ for high availability. It reaches customer workers only through AWS PrivateLink — no public hop, no shared VPC.</p>
+      <div class="dsvg-wrap">
+        <svg class="dg" viewBox="0 0 900 480" role="img" aria-label="Red Hat AWS account hosting a highly available control plane with two API servers and three etcd members across availability zones, connected via AWS PrivateLink to the customer AWS account VPC containing private subnets and worker nodes running ingress, registry, and monitoring">
+          <text x="220" y="34" class="t2" font-size="15.5" text-anchor="middle">Red Hat AWS account</text>
+          <text x="220" y="52" class="lbl-sm" text-anchor="middle" font-size="11.5">hosts the control plane · multi-AZ</text>
+          <rect x="45" y="62" width="350" height="378" rx="10" class="box-cream"/>
+          <text x="60" y="84" class="lbl-b" font-size="12">Management cluster namespace</text>
+
+          <rect x="60" y="96" width="150" height="58" rx="6" class="box-teal-tint"/>
+          <text x="135" y="119" class="lbl" font-size="11.5" text-anchor="middle">API server</text>
+          <text x="135" y="134" class="lbl-sm" text-anchor="middle">AZ-a</text>
+          <rect x="225" y="96" width="150" height="58" rx="6" class="box-teal-tint"/>
+          <text x="300" y="119" class="lbl" font-size="11.5" text-anchor="middle">API server</text>
+          <text x="300" y="134" class="lbl-sm" text-anchor="middle">AZ-b</text>
+          <text x="60" y="172" class="lbl-sm" font-size="10.5">API ×2, load-balanced</text>
+
+          <rect x="60" y="188" width="95" height="55" rx="6" class="box-teal-tint2"/>
+          <text x="107" y="212" class="lbl-white" font-size="11" text-anchor="middle">etcd</text>
+          <text x="107" y="227" class="lbl-white-sm" text-anchor="middle">AZ-a</text>
+          <rect x="165" y="188" width="95" height="55" rx="6" class="box-teal-tint2"/>
+          <text x="212" y="212" class="lbl-white" font-size="11" text-anchor="middle">etcd</text>
+          <text x="212" y="227" class="lbl-white-sm" text-anchor="middle">AZ-b</text>
+          <rect x="270" y="188" width="95" height="55" rx="6" class="box-teal-tint2"/>
+          <text x="317" y="212" class="lbl-white" font-size="11" text-anchor="middle">etcd</text>
+          <text x="317" y="227" class="lbl-white-sm" text-anchor="middle">AZ-c</text>
+          <text x="60" y="260" class="lbl-sm" font-size="10.5">etcd ×3, quorum across 3 AZs</text>
+
+          <rect x="60" y="272" width="150" height="52" rx="6" class="box"/>
+          <text x="135" y="294" class="lbl" font-size="11" text-anchor="middle">Control Plane</text>
+          <text x="135" y="308" class="lbl" font-size="11" text-anchor="middle">Operator (CPO)</text>
+          <rect x="225" y="272" width="150" height="52" rx="6" class="box"/>
+          <text x="300" y="294" class="lbl" font-size="11" text-anchor="middle">Ignition server</text>
+          <text x="300" y="308" class="lbl-sm" text-anchor="middle">node bootstrap cfg</text>
+
+          <rect x="60" y="338" width="315" height="52" rx="6" class="box"/>
+          <text x="217" y="358" class="lbl" font-size="11" text-anchor="middle">Konnectivity server · OAuth · webhooks</text>
+          <text x="217" y="373" class="lbl-sm" text-anchor="middle">remaining hosted control-plane components</text>
+
+          <text x="220" y="418" class="lbl-sm" text-anchor="middle" font-size="11.5">One control plane per tenant, all as pods — not customer-billed EC2</text>
+
+          <!-- connector -->
+          <line x1="397" y1="215" x2="488" y2="215" class="ln" marker-end="url(#arrow)"/>
+          <line x1="488" y1="255" x2="397" y2="255" class="ln-amber" marker-end="url(#arrow-amber)"/>
+          <rect x="400" y="228" width="88" height="22" rx="11" class="pill"/>
+          <text x="444" y="243" class="lbl-teal" font-size="9.5" text-anchor="middle">PrivateLink</text>
+          <text x="443" y="196" class="lbl-sm" text-anchor="middle" font-size="10">no public</text>
+          <text x="443" y="270" class="lbl-sm" text-anchor="middle" font-size="10">internet hop</text>
+
+          <text x="680" y="34" class="t2" font-size="15.5" text-anchor="middle">Customer AWS account</text>
+          <text x="680" y="52" class="lbl-sm" text-anchor="middle" font-size="11.5">owns the VPC and worker nodes</text>
+          <rect x="495" y="62" width="360" height="378" rx="10" class="box-cream"/>
+          <rect x="508" y="80" width="335" height="345" rx="8" class="box-ghost"/>
+          <text x="518" y="98" class="lbl-sm" font-size="11">Customer VPC</text>
+
+          <rect x="522" y="106" width="150" height="300" rx="6" class="box"/>
+          <text x="597" y="124" class="lbl-b" font-size="11" text-anchor="middle">Private subnet · AZ-a</text>
+          <rect x="534" y="134" width="126" height="55" rx="6" class="box-teal-tint"/>
+          <text x="597" y="156" class="lbl" font-size="11" text-anchor="middle">Worker node</text>
+          <text x="597" y="170" class="lbl-sm" text-anchor="middle">m5.xlarge</text>
+          <rect x="534" y="200" width="126" height="55" rx="6" class="box-teal-tint"/>
+          <text x="597" y="222" class="lbl" font-size="11" text-anchor="middle">Worker node</text>
+          <text x="597" y="236" class="lbl-sm" text-anchor="middle">m5.xlarge</text>
+          <rect x="534" y="266" width="126" height="30" rx="15" class="box-amber-tint"/>
+          <text x="597" y="285" class="lbl-amber" font-size="10.5" text-anchor="middle">Ingress router</text>
+
+          <rect x="678" y="106" width="150" height="300" rx="6" class="box"/>
+          <text x="753" y="124" class="lbl-b" font-size="11" text-anchor="middle">Private subnet · AZ-b</text>
+          <rect x="690" y="134" width="126" height="55" rx="6" class="box-teal-tint"/>
+          <text x="753" y="156" class="lbl" font-size="11" text-anchor="middle">Worker node</text>
+          <text x="753" y="170" class="lbl-sm" text-anchor="middle">m5.xlarge</text>
+          <rect x="690" y="200" width="126" height="55" rx="6" class="box-teal-tint"/>
+          <text x="753" y="222" class="lbl" font-size="11" text-anchor="middle">Worker node</text>
+          <text x="753" y="236" class="lbl-sm" text-anchor="middle">m5.xlarge</text>
+          <rect x="690" y="266" width="126" height="30" rx="15" class="box-amber-tint"/>
+          <text x="753" y="285" class="lbl-amber" font-size="10.5" text-anchor="middle">Image registry</text>
+
+          <rect x="522" y="378" width="306" height="26" rx="13" class="box-amber-tint"/>
+          <text x="675" y="396" class="lbl-amber" font-size="10.5" text-anchor="middle">Monitoring stack (Prometheus, Alertmanager) — also on workers</text>
+        </svg>
+      </div>
+      <ul class="dlegend">
+        <li><span class="ldot teal-tint"></span>Control-plane component</li>
+        <li><span class="ldot teal"></span>etcd member</li>
+        <li><span class="ldot white"></span>Worker node / subnet</li>
+        <li><span class="ldot amber-tint"></span>Workload running on workers</li>
+      </ul>
+    </section>
+    <section class="dcard" id="d3">
+      <div class="dcard-head"><span class="dnum">03</span><h2>Classic vs. HCP at a glance</h2></div>
+      <p class="dcap">Four dimensions where the operating model diverges most — where the control plane lives, how many EC2 instances it costs you, and how upgrades are sequenced.</p>
+      <div class="dsvg-wrap">
+        <svg class="dg" viewBox="0 0 900 440" role="img" aria-label="Comparison strip of ROSA Classic versus ROSA HCP across control plane location, infra nodes, minimum EC2 footprint, and upgrade model">
+          <text x="190" y="30" class="t2" font-size="16" text-anchor="middle">ROSA Classic</text>
+          <rect x="110" y="38" width="160" height="4" rx="2" fill="#1A2332" opacity=".7"/>
+          <text x="710" y="30" class="t2" font-size="16" text-anchor="middle">ROSA HCP</text>
+          <rect x="630" y="38" width="160" height="4" rx="2" fill="#0B3D4A"/>
+
+          <!-- Row 1 -->
+          <rect x="40" y="60" width="300" height="76" rx="9" class="box"/>
+          <text x="55" y="88" class="lbl" font-size="12">Control plane runs</text>
+          <text x="55" y="104" class="lbl" font-size="12">inside the cluster</text>
+          <text x="55" y="120" class="lbl-sm">(dedicated master nodes)</text>
+          <rect x="365" y="78" width="170" height="38" rx="19" class="box-cream"/>
+          <text x="450" y="102" class="lbl-b" font-size="11.5" text-anchor="middle">CP location</text>
+          <rect x="560" y="60" width="300" height="76" rx="9" class="box-teal-tint"/>
+          <text x="575" y="88" class="lbl" font-size="12">Control plane runs as</text>
+          <text x="575" y="104" class="lbl" font-size="12">pods on a mgmt cluster</text>
+          <text x="575" y="120" class="lbl-sm">(Red Hat's AWS account)</text>
+
+          <!-- Row 2 -->
+          <rect x="40" y="150" width="300" height="76" rx="9" class="box"/>
+          <text x="55" y="178" class="lbl" font-size="12">3 dedicated infra nodes</text>
+          <text x="55" y="194" class="lbl" font-size="12">required per cluster</text>
+          <text x="55" y="210" class="lbl-sm">(router, registry, monitoring)</text>
+          <rect x="365" y="168" width="170" height="38" rx="19" class="box-cream"/>
+          <text x="450" y="192" class="lbl-b" font-size="11.5" text-anchor="middle">Infra nodes</text>
+          <rect x="560" y="150" width="300" height="76" rx="9" class="box-teal-tint"/>
+          <text x="575" y="178" class="lbl" font-size="12">None required —</text>
+          <text x="575" y="194" class="lbl" font-size="12">infra runs mgmt-side</text>
+          <text x="575" y="210" class="lbl-sm">workers only host apps</text>
+
+          <!-- Row 3 -->
+          <rect x="40" y="240" width="300" height="76" rx="9" class="box"/>
+          <text x="55" y="268" class="lbl" font-size="12">~9 EC2 instances min.</text>
+          <text x="55" y="284" class="lbl-sm">3 masters + 3 infra + 3 workers</text>
+          <text x="55" y="300" class="lbl-sm">all customer-billed</text>
+          <rect x="365" y="258" width="170" height="38" rx="19" class="box-cream"/>
+          <text x="450" y="282" class="lbl-b" font-size="11.5" text-anchor="middle">Min. EC2 footprint</text>
+          <rect x="560" y="240" width="300" height="76" rx="9" class="box-teal-tint"/>
+          <text x="575" y="268" class="lbl" font-size="12">~2 EC2 instances min.</text>
+          <text x="575" y="284" class="lbl-sm">workers only — CP is not billed EC2</text>
+          <text x="575" y="300" class="lbl-sm">far lower idle-cluster cost</text>
+
+          <!-- Row 4 -->
+          <rect x="40" y="330" width="300" height="76" rx="9" class="box"/>
+          <text x="55" y="358" class="lbl" font-size="12">Cluster upgrades its own</text>
+          <text x="55" y="374" class="lbl" font-size="12">control plane in place</text>
+          <text x="55" y="390" class="lbl-sm">CP and workers coupled</text>
+          <rect x="365" y="348" width="170" height="38" rx="19" class="box-cream"/>
+          <text x="450" y="372" class="lbl-b" font-size="11.5" text-anchor="middle">Upgrade model</text>
+          <rect x="560" y="330" width="300" height="76" rx="9" class="box-teal-tint"/>
+          <text x="575" y="358" class="lbl" font-size="12">Mgmt cluster upgrades the</text>
+          <text x="575" y="374" class="lbl" font-size="12">CP independently of workers</text>
+          <text x="575" y="390" class="lbl-sm">CP and worker upgrades decoupled</text>
+        </svg>
+      </div>
+      <ul class="dlegend">
+        <li><span class="ldot white"></span>ROSA Classic</li>
+        <li><span class="ldot teal-tint"></span>ROSA HCP</li>
+      </ul>
+    </section>
+    <section class="dcard" id="d4">
+      <div class="dcard-head"><span class="dnum">04</span><h2>HyperShift object hierarchy</h2></div>
+      <p class="dcap">One cluster-wide operator watches CRs in a shared namespace; each tenant gets its own control-plane namespace where the real API server, etcd, and helpers run.</p>
+      <div class="dsvg-wrap">
+        <svg class="dg" viewBox="0 0 900 480" role="img" aria-label="Object hierarchy: HyperShift Operator in the hypershift namespace watches HostedCluster and NodePool custom resources in the clusters namespace, which create a per-cluster control plane namespace containing the HostedControlPlane, Control Plane Operator, etcd, kube-apiserver, and other components">
+          <rect x="340" y="34" width="220" height="92" rx="10" class="box-cream"/>
+          <text x="450" y="52" class="lbl-sm" text-anchor="middle">namespace: hypershift</text>
+          <rect x="357" y="62" width="186" height="52" rx="7" class="box-teal-tint2"/>
+          <text x="450" y="83" class="lbl-white" font-size="12" text-anchor="middle">HyperShift Operator</text>
+          <text x="450" y="98" class="lbl-white-sm" text-anchor="middle">(HO) — cluster-scoped</text>
+
+          <line x1="450" y1="126" x2="450" y2="158" class="ln" marker-end="url(#arrow)"/>
+          <text x="466" y="146" class="lbl-sm" font-size="10.5">watches</text>
+
+          <rect x="248" y="160" width="404" height="100" rx="10" class="box-cream"/>
+          <text x="262" y="178" class="lbl-sm">namespace: clusters</text>
+          <rect x="266" y="188" width="175" height="56" rx="7" class="box-teal-tint"/>
+          <text x="353" y="211" class="lbl" font-size="12" text-anchor="middle">HostedCluster CR</text>
+          <text x="353" y="226" class="lbl-sm" text-anchor="middle">cluster-level spec</text>
+          <rect x="459" y="188" width="175" height="56" rx="7" class="box-teal-tint"/>
+          <text x="546" y="211" class="lbl" font-size="12" text-anchor="middle">NodePool CR</text>
+          <text x="546" y="226" class="lbl-sm" text-anchor="middle">worker scaling spec</text>
+
+          <line x1="353" y1="244" x2="290" y2="300" class="ln" marker-end="url(#arrow)"/>
+          <text x="278" y="278" class="lbl-sm" font-size="10.5">creates &amp; owns</text>
+          <line x1="546" y1="244" x2="765" y2="322" class="ln-amber ln-dash" marker-end="url(#arrow-amber)"/>
+          <text x="678" y="272" class="lbl-amber" font-size="10.5">scales</text>
+
+          <rect x="88" y="300" width="562" height="152" rx="10" class="box-teal-tint"/>
+          <text x="104" y="320" class="lbl-teal" font-size="12">namespace: clusters-&lt;name&gt; (control plane ns, per tenant)</text>
+
+          <rect x="104" y="336" width="100" height="86" rx="7" class="box"/>
+          <text x="154" y="362" class="lbl" font-size="10.5" text-anchor="middle">HostedControl-</text>
+          <text x="154" y="376" class="lbl" font-size="10.5" text-anchor="middle">Plane CR</text>
+          <text x="154" y="393" class="lbl-sm" text-anchor="middle">desired state</text>
+
+          <rect x="213" y="336" width="100" height="86" rx="7" class="box-teal-tint2"/>
+          <text x="263" y="368" class="lbl-white" font-size="11" text-anchor="middle">CPO</text>
+          <text x="263" y="383" class="lbl-white-sm" text-anchor="middle">reconciles</text>
+          <text x="263" y="396" class="lbl-white-sm" text-anchor="middle">everything below</text>
+
+          <rect x="322" y="336" width="100" height="86" rx="7" class="box"/>
+          <text x="372" y="368" class="lbl" font-size="11" text-anchor="middle">etcd</text>
+          <text x="372" y="383" class="lbl-sm" text-anchor="middle">StatefulSet</text>
+
+          <rect x="431" y="336" width="100" height="86" rx="7" class="box"/>
+          <text x="481" y="362" class="lbl" font-size="10.5" text-anchor="middle">kube-apiserver</text>
+          <text x="481" y="376" class="lbl" font-size="10.5" text-anchor="middle">(KAS)</text>
+          <text x="481" y="393" class="lbl-sm" text-anchor="middle">Deployment</text>
+
+          <rect x="540" y="336" width="100" height="86" rx="7" class="box"/>
+          <text x="590" y="358" class="lbl-sm" text-anchor="middle" font-size="10">OAuth ·</text>
+          <text x="590" y="372" class="lbl-sm" text-anchor="middle" font-size="10">Ignition ·</text>
+          <text x="590" y="386" class="lbl-sm" text-anchor="middle" font-size="10">Konnectivity</text>
+
+          <line x1="263" y1="336" x2="372" y2="336" class="ln-thin ln-dash-sm" marker-end="url(#arrow-grey)"/>
+          <line x1="263" y1="330" x2="481" y2="330" class="ln-thin ln-dash-sm" marker-end="url(#arrow-grey)"/>
+
+          <rect x="678" y="322" width="176" height="92" rx="9" class="box-ghost"/>
+          <text x="766" y="345" class="lbl" font-size="11" text-anchor="middle">CAPI / MachineSet(s)</text>
+          <text x="766" y="362" class="lbl-sm" text-anchor="middle">provider-specific</text>
+          <text x="766" y="378" class="lbl-sm" text-anchor="middle">→ worker EC2 instances</text>
+
+          <text x="450" y="470" class="lbl-sm" text-anchor="middle" font-size="11.5">One HO per management cluster · one CP namespace per hosted cluster</text>
+        </svg>
+      </div>
+      <ul class="dlegend">
+        <li><span class="ldot teal"></span>Cluster-scoped operator</li>
+        <li><span class="ldot teal-tint"></span>Custom resource (CR)</li>
+        <li><span class="ldot white"></span>Component in CP namespace</li>
+        <li><span class="ldot dash"></span>Owns / reconciles</li>
+      </ul>
+    </section>
+    <section class="dcard" id="d5">
+      <div class="dcard-head"><span class="dnum">05</span><h2>Cluster create sequence</h2></div>
+      <p class="dcap">Nine hand-offs turn a create request into a joined node — from the API call down through the operator, the control-plane namespace, and finally cloud-provider machines.</p>
+      <div class="dsvg-wrap">
+        <svg class="dg" viewBox="0 0 900 480" role="img" aria-label="Numbered sequence: user request creates a HostedCluster CR, the HyperShift Operator reconciles it into a control plane namespace with HostedControlPlane and CPO, CPO stands up control plane components, a NodePool CR is reconciled, the CAPI provider creates machines, an EC2 instance launches, and ignition plus kubelet join the node to the guest cluster">
+          <!-- row 1: steps 1-5 -->
+          <g>
+            <circle cx="95" cy="110" r="18" class="num-circle"/><text x="95" y="115" class="num-text" font-size="13">1</text>
+            <rect x="20" y="140" width="150" height="78" rx="8" class="box"/>
+            <text x="95" y="164" class="lbl" font-size="11.5" text-anchor="middle">User / API call</text>
+            <text x="95" y="180" class="lbl-sm" text-anchor="middle">rosa create cluster</text>
+            <text x="95" y="194" class="lbl-sm" text-anchor="middle">--hosted-cp</text>
+          </g>
+          <line x1="115" y1="110" x2="252" y2="110" class="ln" marker-end="url(#arrow)"/>
+          <g>
+            <circle cx="270" cy="110" r="18" class="num-circle"/><text x="270" y="115" class="num-text" font-size="13">2</text>
+            <rect x="195" y="140" width="150" height="78" rx="8" class="box"/>
+            <text x="270" y="164" class="lbl" font-size="11.5" text-anchor="middle">HostedCluster CR</text>
+            <text x="270" y="180" class="lbl-sm" text-anchor="middle">written to</text>
+            <text x="270" y="194" class="lbl-sm" text-anchor="middle">clusters namespace</text>
+          </g>
+          <line x1="290" y1="110" x2="427" y2="110" class="ln" marker-end="url(#arrow)"/>
+          <g>
+            <circle cx="445" cy="110" r="18" class="num-circle"/><text x="445" y="115" class="num-text" font-size="13">3</text>
+            <rect x="370" y="140" width="150" height="78" rx="8" class="box"/>
+            <text x="445" y="164" class="lbl" font-size="11.5" text-anchor="middle">HyperShift Operator</text>
+            <text x="445" y="180" class="lbl-sm" text-anchor="middle">reconciles the</text>
+            <text x="445" y="194" class="lbl-sm" text-anchor="middle">HostedCluster</text>
+          </g>
+          <line x1="465" y1="110" x2="602" y2="110" class="ln" marker-end="url(#arrow)"/>
+          <g>
+            <circle cx="620" cy="110" r="18" class="num-circle"/><text x="620" y="115" class="num-text" font-size="13">4</text>
+            <rect x="545" y="140" width="150" height="78" rx="8" class="box"/>
+            <text x="620" y="164" class="lbl" font-size="11.5" text-anchor="middle">CP namespace created</text>
+            <text x="620" y="180" class="lbl-sm" text-anchor="middle">HostedControlPlane</text>
+            <text x="620" y="194" class="lbl-sm" text-anchor="middle">+ CPO installed</text>
+          </g>
+          <line x1="640" y1="110" x2="777" y2="110" class="ln" marker-end="url(#arrow)"/>
+          <g>
+            <circle cx="795" cy="110" r="18" class="num-circle"/><text x="795" y="115" class="num-text" font-size="13">5</text>
+            <rect x="720" y="140" width="150" height="78" rx="8" class="box-teal-tint"/>
+            <text x="795" y="164" class="lbl" font-size="11.5" text-anchor="middle">CPO stands up CP</text>
+            <text x="795" y="180" class="lbl-sm" text-anchor="middle">etcd, KAS, OAuth,</text>
+            <text x="795" y="194" class="lbl-sm" text-anchor="middle">ignition server</text>
+          </g>
+
+          <line x1="795" y1="222" x2="795" y2="318" class="ln ln-dash" marker-end="url(#arrow)"/>
+
+          <!-- row 2: steps 6-9, right to left -->
+          <g>
+            <circle cx="795" cy="340" r="18" class="num-circle"/><text x="795" y="345" class="num-text" font-size="13">6</text>
+            <rect x="720" y="370" width="150" height="78" rx="8" class="box"/>
+            <text x="795" y="394" class="lbl" font-size="11.5" text-anchor="middle">NodePool CR</text>
+            <text x="795" y="410" class="lbl-sm" text-anchor="middle">worker spec</text>
+            <text x="795" y="424" class="lbl-sm" text-anchor="middle">reconciled</text>
+          </g>
+          <line x1="775" y1="340" x2="638" y2="340" class="ln" marker-end="url(#arrow)"/>
+          <g>
+            <circle cx="620" cy="340" r="18" class="num-circle"/><text x="620" y="345" class="num-text" font-size="13">7</text>
+            <rect x="545" y="370" width="150" height="78" rx="8" class="box"/>
+            <text x="620" y="394" class="lbl" font-size="11.5" text-anchor="middle">CAPI provider</text>
+            <text x="620" y="410" class="lbl-sm" text-anchor="middle">creates Machine</text>
+            <text x="620" y="424" class="lbl-sm" text-anchor="middle">objects</text>
+          </g>
+          <line x1="600" y1="340" x2="463" y2="340" class="ln" marker-end="url(#arrow)"/>
+          <g>
+            <circle cx="445" cy="340" r="18" class="num-circle"/><text x="445" y="345" class="num-text" font-size="13">8</text>
+            <rect x="370" y="370" width="150" height="78" rx="8" class="box"/>
+            <text x="445" y="394" class="lbl" font-size="11.5" text-anchor="middle">EC2 instance</text>
+            <text x="445" y="410" class="lbl-sm" text-anchor="middle">launches via cloud</text>
+            <text x="445" y="424" class="lbl-sm" text-anchor="middle">provider API</text>
+          </g>
+          <line x1="425" y1="340" x2="288" y2="340" class="ln" marker-end="url(#arrow)"/>
+          <g>
+            <circle cx="270" cy="340" r="18" class="num-circle"/><text x="270" y="345" class="num-text" font-size="13">9</text>
+            <rect x="195" y="370" width="150" height="78" rx="8" class="box-teal-tint"/>
+            <text x="270" y="394" class="lbl" font-size="11.5" text-anchor="middle">Ignition + kubelet</text>
+            <text x="270" y="410" class="lbl-sm" text-anchor="middle">node registers</text>
+            <text x="270" y="424" class="lbl-sm" text-anchor="middle">Ready in guest cluster</text>
+          </g>
+        </svg>
+      </div>
+      <ul class="dlegend">
+        <li><span class="ldot white"></span>Control-plane-side step</li>
+        <li><span class="ldot teal-tint"></span>Hand-off point</li>
+      </ul>
+    </section>
+    <section class="dcard" id="d6">
+      <div class="dcard-head"><span class="dnum">06</span><h2>Node bootstrap path</h2></div>
+      <p class="dcap">A worker node crosses the account boundary twice: once to launch as an EC2 instance, and once more to pull its Ignition config back from the management cluster before it can join.</p>
+      <div class="dsvg-wrap">
+        <svg class="dg" viewBox="0 0 900 460" role="img" aria-label="Node bootstrap path: NodePool generates a bootstrap token and userdata, a CAPI Machine object is created, a cloud EC2 instance launches, it pulls its Ignition config from the Ignition Server in the control plane namespace over Konnectivity, and kubelet joins the node to the guest cluster">
+          <text x="450" y="30" class="lbl-sm" text-anchor="middle" font-size="12">left to right — six hops from desired state to a Ready node</text>
+
+          <g>
+            <circle cx="75" cy="100" r="17" class="num-circle"/><text x="75" y="105" class="num-text" font-size="12">1</text>
+            <rect x="10" y="128" width="130" height="96" rx="8" class="box"/>
+            <text x="75" y="152" class="lbl" font-size="11" text-anchor="middle">NodePool</text>
+            <text x="75" y="168" class="lbl-sm" text-anchor="middle">desired replica</text>
+            <text x="75" y="181" class="lbl-sm" text-anchor="middle">count + instance</text>
+            <text x="75" y="194" class="lbl-sm" text-anchor="middle">type + AMI</text>
+          </g>
+          <line x1="140" y1="100" x2="203" y2="100" class="ln" marker-end="url(#arrow)"/>
+          <g>
+            <circle cx="220" cy="100" r="17" class="num-circle"/><text x="220" y="105" class="num-text" font-size="12">2</text>
+            <rect x="155" y="128" width="130" height="96" rx="8" class="box"/>
+            <text x="220" y="152" class="lbl" font-size="11" text-anchor="middle">Token + userdata</text>
+            <text x="220" y="168" class="lbl-sm" text-anchor="middle">bootstrap secret</text>
+            <text x="220" y="181" class="lbl-sm" text-anchor="middle">generated by</text>
+            <text x="220" y="194" class="lbl-sm" text-anchor="middle">CPO</text>
+          </g>
+          <line x1="285" y1="100" x2="348" y2="100" class="ln" marker-end="url(#arrow)"/>
+          <g>
+            <circle cx="365" cy="100" r="17" class="num-circle"/><text x="365" y="105" class="num-text" font-size="12">3</text>
+            <rect x="300" y="128" width="130" height="96" rx="8" class="box"/>
+            <text x="365" y="152" class="lbl" font-size="11" text-anchor="middle">Machine object</text>
+            <text x="365" y="168" class="lbl-sm" text-anchor="middle">created by the</text>
+            <text x="365" y="181" class="lbl-sm" text-anchor="middle">CAPI provider</text>
+            <text x="365" y="194" class="lbl-sm" text-anchor="middle">(CAPA for AWS)</text>
+          </g>
+          <line x1="430" y1="100" x2="493" y2="100" class="ln" marker-end="url(#arrow)"/>
+          <g>
+            <circle cx="510" cy="100" r="17" class="num-circle"/><text x="510" y="105" class="num-text" font-size="12">4</text>
+            <rect x="445" y="128" width="130" height="96" rx="8" class="box"/>
+            <text x="510" y="152" class="lbl" font-size="11" text-anchor="middle">Cloud instance</text>
+            <text x="510" y="168" class="lbl-sm" text-anchor="middle">EC2 launches in</text>
+            <text x="510" y="181" class="lbl-sm" text-anchor="middle">customer VPC,</text>
+            <text x="510" y="194" class="lbl-sm" text-anchor="middle">boots with userdata</text>
+          </g>
+
+          <line x1="582" y1="118" x2="582" y2="440" class="ln-thin ln-dash"/>
+          <text x="582" y="440" class="lbl-sm" text-anchor="middle" font-size="10">customer VPC ↔ Red Hat mgmt cluster</text>
+
+          <line x1="575" y1="100" x2="638" y2="100" class="ln-amber" marker-end="url(#arrow-amber)"/>
+          <text x="606" y="90" class="lbl-amber" font-size="9.5" text-anchor="middle">pulls config</text>
+          <g>
+            <circle cx="655" cy="100" r="17" class="num-circle"/><text x="655" y="105" class="num-text" font-size="12">5</text>
+            <rect x="590" y="128" width="130" height="96" rx="8" class="box-teal-tint2"/>
+            <text x="655" y="152" class="lbl-white" font-size="11" text-anchor="middle">Ignition Server</text>
+            <text x="655" y="168" class="lbl-white-sm" text-anchor="middle">in the CP namespace,</text>
+            <text x="655" y="181" class="lbl-white-sm" text-anchor="middle">reached over</text>
+            <text x="655" y="194" class="lbl-white-sm" text-anchor="middle">Konnectivity tunnel</text>
+          </g>
+
+          <line x1="727" y1="118" x2="727" y2="440" class="ln-thin ln-dash"/>
+
+          <line x1="720" y1="100" x2="783" y2="100" class="ln" marker-end="url(#arrow)"/>
+          <text x="751" y="90" class="lbl-sm" font-size="9.5" text-anchor="middle">config returned</text>
+          <g>
+            <circle cx="800" cy="100" r="17" class="num-circle"/><text x="800" y="105" class="num-text" font-size="12">6</text>
+            <rect x="735" y="128" width="130" height="96" rx="8" class="box-teal-tint"/>
+            <text x="800" y="152" class="lbl" font-size="11" text-anchor="middle">kubelet joins</text>
+            <text x="800" y="168" class="lbl-sm" text-anchor="middle">node registers with</text>
+            <text x="800" y="181" class="lbl-sm" text-anchor="middle">guest-cluster API,</text>
+            <text x="800" y="194" class="lbl-sm" text-anchor="middle">status Ready</text>
+          </g>
+
+          <text x="291" y="440" class="lbl-sm" text-anchor="middle" font-size="10.5">Steps 1–4 happen entirely in the customer's account</text>
+        </svg>
+      </div>
+      <ul class="dlegend">
+        <li><span class="ldot white"></span>Customer-side step</li>
+        <li><span class="ldot teal"></span>Control-plane-side step</li>
+        <li><span class="ldot teal-tint"></span>Join completes on customer side</li>
+      </ul>
+    </section>
+    <section class="dcard" id="d7">
+      <div class="dcard-head"><span class="dnum">07</span><h2>Konnectivity tunnel</h2></div>
+      <p class="dcap">The tunnel is dialed <em>out</em> by the agent next to the workers — no inbound rule is ever opened on the customer VPC. Once open, the API server pushes traffic back through it the other way.</p>
+      <div class="dsvg-wrap">
+        <svg class="dg" viewBox="0 0 900 460" role="img" aria-label="Konnectivity tunnel: the konnectivity-agent next to worker nodes dials out to the konnectivity-server in the control plane namespace, establishing an outbound-only tunnel; once open, kube-apiserver traffic such as exec, logs, and webhooks flows back through that same tunnel to reach the workers">
+          <rect x="40" y="60" width="280" height="360" rx="10" class="box-cream"/>
+          <text x="180" y="84" class="lbl-teal" font-size="13" text-anchor="middle">Control plane namespace</text>
+          <text x="180" y="100" class="lbl-sm" text-anchor="middle">Red Hat management cluster</text>
+          <rect x="60" y="118" width="240" height="72" rx="7" class="box"/>
+          <text x="180" y="148" class="lbl" font-size="11.5" text-anchor="middle">kube-apiserver</text>
+          <text x="180" y="164" class="lbl-sm" text-anchor="middle">wants to reach kubelet / webhooks</text>
+          <rect x="60" y="208" width="240" height="72" rx="7" class="box-teal-tint2"/>
+          <text x="180" y="238" class="lbl-white" font-size="11.5" text-anchor="middle">konnectivity-server</text>
+          <text x="180" y="254" class="lbl-white-sm" text-anchor="middle">accepts the agent's connection</text>
+
+          <rect x="600" y="60" width="280" height="360" rx="10" class="box-cream"/>
+          <text x="740" y="84" class="lbl-teal" font-size="13" text-anchor="middle">Customer VPC</text>
+          <text x="740" y="100" class="lbl-sm" text-anchor="middle">private worker subnets</text>
+          <rect x="620" y="118" width="240" height="72" rx="7" class="box-teal-tint2"/>
+          <text x="740" y="148" class="lbl-white" font-size="11.5" text-anchor="middle">konnectivity-agent</text>
+          <text x="740" y="164" class="lbl-white-sm" text-anchor="middle">dials out, no inbound rule needed</text>
+          <rect x="620" y="208" width="240" height="72" rx="7" class="box"/>
+          <text x="740" y="238" class="lbl" font-size="11.5" text-anchor="middle">kubelet / webhook endpoints</text>
+          <text x="740" y="254" class="lbl-sm" text-anchor="middle">on worker nodes</text>
+
+          <rect x="330" y="300" width="240" height="120" rx="60" class="box-ghost"/>
+          <text x="450" y="292" class="lbl-sm" text-anchor="middle" font-size="11">Konnectivity tunnel</text>
+
+          <line x1="598" y1="345" x2="342" y2="345" class="ln" marker-end="url(#arrow)"/>
+          <text x="450" y="332" class="lbl-teal" font-size="11" text-anchor="middle">① agent dials out (outbound only)</text>
+
+          <line x1="342" y1="385" x2="598" y2="385" class="ln-amber ln-dash" marker-end="url(#arrow-amber)"/>
+          <text x="450" y="402" class="lbl-amber" font-size="11" text-anchor="middle">② API-server traffic then flows the other way</text>
+
+          <text x="450" y="445" class="lbl-sm" text-anchor="middle" font-size="11.5">Direction of dial ≠ direction of traffic — that's the point of a reverse tunnel</text>
+        </svg>
+      </div>
+      <ul class="dlegend">
+        <li><span class="ldot teal"></span>Connection initiated here</li>
+        <li><span class="ldot dash"></span>Tunnel boundary</li>
+        <li><span class="ldot white"></span>Endpoint using the tunnel</li>
+      </ul>
+    </section>
+    <section class="dcard" id="d8">
+      <div class="dcard-head"><span class="dnum">08</span><h2>STS / OIDC credential flow</h2></div>
+      <p class="dcap">No long-lived AWS keys ever ship in a pod. A projected token is exchanged for short-lived credentials, scoped by one of two role families: broad account-wide roles used once, or narrow per-operator roles used continuously.</p>
+      <div class="dsvg-wrap">
+        <svg class="dg" viewBox="0 0 900 500" role="img" aria-label="STS and OIDC credential flow: an operator pod presents a projected service account token as an OIDC JWT to AWS STS AssumeRoleWithWebIdentity, STS validates the token against the cluster's OIDC provider, and either account-wide installer roles or least-privilege per-operator roles supply the role ARN, producing short-lived temporary credentials used to sign AWS API calls">
+          <rect x="40" y="50" width="230" height="85" rx="8" class="box"/>
+          <text x="155" y="76" class="lbl" font-size="12" text-anchor="middle">Operator pod</text>
+          <text x="155" y="93" class="lbl-sm" text-anchor="middle">has a projected</text>
+          <text x="155" y="106" class="lbl-sm" text-anchor="middle">ServiceAccount token</text>
+          <text x="155" y="119" class="lbl-sm" text-anchor="middle">(signed OIDC JWT)</text>
+
+          <rect x="630" y="50" width="230" height="85" rx="8" class="box-ghost"/>
+          <text x="745" y="76" class="lbl" font-size="12" text-anchor="middle">OIDC provider</text>
+          <text x="745" y="93" class="lbl-sm" text-anchor="middle">issuer URL, registered</text>
+          <text x="745" y="106" class="lbl-sm" text-anchor="middle">in IAM as a trusted</text>
+          <text x="745" y="119" class="lbl-sm" text-anchor="middle">identity provider</text>
+
+          <rect x="335" y="170" width="230" height="80" rx="8" class="box-teal-tint2"/>
+          <text x="450" y="197" class="lbl-white" font-size="12" text-anchor="middle">AWS STS</text>
+          <text x="450" y="214" class="lbl-white-sm" text-anchor="middle">AssumeRoleWithWebIdentity</text>
+          <text x="450" y="228" class="lbl-white-sm" text-anchor="middle">(JWT, RoleARN)</text>
+
+          <rect x="40" y="300" width="230" height="80" rx="8" class="box-amber-tint"/>
+          <text x="155" y="326" class="lbl" font-size="11.5" text-anchor="middle">Account-wide roles</text>
+          <text x="155" y="342" class="lbl-sm" text-anchor="middle">created once at install;</text>
+          <text x="155" y="356" class="lbl-sm" text-anchor="middle">broad, used to bootstrap</text>
+          <text x="155" y="369" class="lbl-sm" text-anchor="middle">and to install/uninstall</text>
+
+          <rect x="630" y="300" width="230" height="80" rx="8" class="box-teal-tint"/>
+          <text x="745" y="326" class="lbl" font-size="11.5" text-anchor="middle">Operator roles</text>
+          <text x="745" y="342" class="lbl-sm" text-anchor="middle">one per operator (ingress,</text>
+          <text x="745" y="356" class="lbl-sm" text-anchor="middle">EBS CSI, network config…);</text>
+          <text x="745" y="369" class="lbl-sm" text-anchor="middle">least-privilege, long-lived</text>
+
+          <rect x="335" y="300" width="230" height="65" rx="8" class="box"/>
+          <text x="450" y="323" class="lbl" font-size="11.5" text-anchor="middle">Temporary credentials</text>
+          <text x="450" y="340" class="lbl-sm" text-anchor="middle">short-lived, auto-rotated</text>
+          <text x="450" y="353" class="lbl-sm" text-anchor="middle">by each SDK/operator</text>
+
+          <rect x="335" y="410" width="230" height="60" rx="8" class="box-teal-tint2"/>
+          <text x="450" y="435" class="lbl-white" font-size="12" text-anchor="middle">AWS API</text>
+          <text x="450" y="452" class="lbl-white-sm" text-anchor="middle">SigV4-signed calls</text>
+
+          <line x1="180" y1="135" x2="392" y2="182" class="ln" marker-end="url(#arrow)"/>
+          <text x="245" y="145" class="lbl-sm" font-size="10">presents JWT</text>
+          <line x1="500" y1="188" x2="700" y2="135" class="ln-thin ln-dash" marker-end="url(#arrow-grey)"/>
+          <line x1="700" y1="135" x2="500" y2="188" class="ln-thin ln-dash" marker-end="url(#arrow-grey)"/>
+          <text x="660" y="153" class="lbl-sm" font-size="10">validates issuer</text>
+          <text x="660" y="166" class="lbl-sm" font-size="10">&amp; audience</text>
+
+          <line x1="180" y1="300" x2="392" y2="252" class="ln-amber" marker-end="url(#arrow-amber)"/>
+          <text x="230" y="285" class="lbl-amber" font-size="10">RoleARN (broad)</text>
+          <line x1="700" y1="300" x2="500" y2="252" class="ln" marker-end="url(#arrow)"/>
+          <text x="672" y="285" class="lbl-teal" font-size="10" text-anchor="end">RoleARN (least-priv.)</text>
+
+          <line x1="450" y1="250" x2="450" y2="298" class="ln" marker-end="url(#arrow)"/>
+          <line x1="450" y1="365" x2="450" y2="408" class="ln" marker-end="url(#arrow)"/>
+        </svg>
+      </div>
+      <ul class="dlegend">
+        <li><span class="ldot white"></span>Identity artifact</li>
+        <li><span class="ldot teal"></span>STS / temporary credentials</li>
+        <li><span class="ldot amber-tint"></span>Account-wide role</li>
+        <li><span class="ldot teal-tint"></span>Operator role (least privilege)</li>
+      </ul>
+    </section>
+    <section class="dcard" id="d9">
+      <div class="dcard-head"><span class="dnum">09</span><h2>Public vs. private API endpoint</h2></div>
+      <p class="dcap">The choice is made at cluster creation: the API server sits behind either an internet-facing load balancer with an allow-list, or an internal one reachable only from a private network.</p>
+      <div class="dsvg-wrap">
+        <svg class="dg" viewBox="0 0 900 420" role="img" aria-label="Two small diagrams: a public API cluster where the internet reaches a public Route 53 zone, then an allow-listed public load balancer, then the API server; and a private API cluster where a corporate network reaches a private Route 53 zone, then an internal load balancer, then the API server, with no path from the public internet">
+          <text x="230" y="30" class="t2" font-size="15" text-anchor="middle">Public API cluster</text>
+          <rect x="130" y="50" width="200" height="50" rx="8" class="box-cream"/>
+          <text x="230" y="70" class="lbl" font-size="11.5" text-anchor="middle">Public internet</text>
+          <text x="230" y="86" class="lbl-sm" text-anchor="middle">any client, any network</text>
+          <line x1="230" y1="100" x2="230" y2="128" class="ln" marker-end="url(#arrow)"/>
+          <rect x="130" y="130" width="200" height="50" rx="8" class="box"/>
+          <text x="230" y="150" class="lbl" font-size="11.5" text-anchor="middle">Route 53 — public zone</text>
+          <text x="230" y="166" class="lbl-sm" text-anchor="middle">api.&lt;cluster&gt;.&lt;domain&gt;</text>
+          <line x1="230" y1="180" x2="230" y2="208" class="ln" marker-end="url(#arrow)"/>
+          <rect x="130" y="210" width="200" height="50" rx="8" class="box-amber-tint"/>
+          <text x="230" y="230" class="lbl-amber" font-size="11.5" text-anchor="middle">Public NLB</text>
+          <text x="230" y="246" class="lbl-sm" text-anchor="middle">optionally CIDR allow-listed</text>
+          <line x1="230" y1="260" x2="230" y2="288" class="ln" marker-end="url(#arrow)"/>
+          <rect x="130" y="290" width="200" height="62" rx="8" class="box-teal-tint2"/>
+          <text x="230" y="315" class="lbl-white" font-size="11.5" text-anchor="middle">API server</text>
+          <text x="230" y="332" class="lbl-white-sm" text-anchor="middle">in the control plane namespace</text>
+          <text x="230" y="392" class="lbl-sm" text-anchor="middle" font-size="11">Reachable from anywhere, restricted only by an optional allow-list</text>
+
+          <line x1="450" y1="20" x2="450" y2="400" class="ln-thin ln-dash"/>
+
+          <text x="670" y="30" class="t2" font-size="15" text-anchor="middle">Private API cluster</text>
+          <rect x="570" y="50" width="200" height="50" rx="8" class="box-cream"/>
+          <text x="670" y="70" class="lbl" font-size="11.5" text-anchor="middle">Corporate network</text>
+          <text x="670" y="86" class="lbl-sm" text-anchor="middle">VPN · Direct Connect · PrivateLink</text>
+          <line x1="670" y1="100" x2="670" y2="128" class="ln" marker-end="url(#arrow)"/>
+          <rect x="570" y="130" width="200" height="50" rx="8" class="box"/>
+          <text x="670" y="150" class="lbl" font-size="11.5" text-anchor="middle">Route 53 — private zone</text>
+          <text x="670" y="166" class="lbl-sm" text-anchor="middle">resolves inside the VPC only</text>
+          <line x1="670" y1="180" x2="670" y2="208" class="ln" marker-end="url(#arrow)"/>
+          <rect x="570" y="210" width="200" height="50" rx="8" class="box-teal-tint"/>
+          <text x="670" y="230" class="lbl" font-size="11.5" text-anchor="middle">Internal NLB</text>
+          <text x="670" y="246" class="lbl-sm" text-anchor="middle">private subnet only, no public IP</text>
+          <line x1="670" y1="260" x2="670" y2="288" class="ln" marker-end="url(#arrow)"/>
+          <rect x="570" y="290" width="200" height="62" rx="8" class="box-teal-tint2"/>
+          <text x="670" y="315" class="lbl-white" font-size="11.5" text-anchor="middle">API server</text>
+          <text x="670" y="332" class="lbl-white-sm" text-anchor="middle">in the control plane namespace</text>
+          <text x="670" y="392" class="lbl-sm" text-anchor="middle" font-size="11">No route exists from the public internet — network access is the control</text>
+        </svg>
+      </div>
+      <ul class="dlegend">
+        <li><span class="ldot white"></span>DNS / networking layer</li>
+        <li><span class="ldot amber-tint"></span>Public, allow-listed</li>
+        <li><span class="ldot teal-tint"></span>Private-only</li>
+      </ul>
+    </section>
+
+    <div class="section-divider future">
+      <span class="tag">HyperFleet · future</span><hr/>
+    </div>
+    <div class="section-lead">
+      <h2>HyperFleet — the regional platform ahead</h2>
+      <p>How the hosting fleet itself is being rebuilt: regional harbors, account topology, GitOps pipelines, the platform API, and observability/DR.</p>
+    </div>
+
+    <section class="dcard" id="d10">
+      <div class="dcard-head"><span class="dnum">10</span><h2>Global HQ vs. regional harbors</h2></div>
+      <p class="dcap">Today, every region reaches back to one central control point. HyperFleet makes each region self-sufficient — a "harbor" with its own source of truth — while a small HQ only coordinates.</p>
+      <div class="dsvg-wrap">
+        <svg class="dg" viewBox="0 0 900 440" role="img" aria-label="Before and after: a global HQ model where every regional cluster's control loop travels back to one central hub, versus a regional harbors model where each region is self-sufficient and a small global HQ only coordinates between harbors">
+          <text x="225" y="30" class="t2" font-size="15" text-anchor="middle">Before: global HQ model</text>
+          <rect x="175" y="128" width="100" height="52" rx="8" class="box-teal"/>
+          <text x="225" y="150" class="lbl-white" font-size="11.5" text-anchor="middle">Global HQ</text>
+          <text x="225" y="165" class="lbl-white-sm" text-anchor="middle">one control point</text>
+
+          <line x1="200" y1="132" x2="80" y2="80" class="ln-thin"/>
+          <line x1="252" y1="132" x2="380" y2="80" class="ln-thin"/>
+          <line x1="190" y1="170" x2="70" y2="235" class="ln-thin"/>
+          <line x1="262" y1="170" x2="385" y2="235" class="ln-thin"/>
+          <line x1="205" y1="178" x2="135" y2="345" class="ln-thin"/>
+          <line x1="248" y1="178" x2="320" y2="345" class="ln-thin"/>
+          <circle cx="80" cy="80" r="11" class="box-cream"/>
+          <circle cx="380" cy="80" r="11" class="box-cream"/>
+          <circle cx="70" cy="235" r="11" class="box-cream"/>
+          <circle cx="385" cy="235" r="11" class="box-cream"/>
+          <circle cx="135" cy="345" r="11" class="box-cream"/>
+          <circle cx="320" cy="345" r="11" class="box-cream"/>
+          <text x="225" y="400" class="lbl-sm" text-anchor="middle" font-size="11.5">Every region's control loop travels back to one hub</text>
+
+          <line x1="450" y1="20" x2="450" y2="420" class="ln-thin ln-dash"/>
+
+          <text x="675" y="30" class="t2" font-size="15" text-anchor="middle">After: regional harbors model</text>
+          <rect x="635" y="50" width="80" height="40" rx="8" class="box-teal-tint"/>
+          <text x="675" y="74" class="lbl-teal" font-size="10.5" text-anchor="middle">Global HQ</text>
+
+          <line x1="655" y1="90" x2="565" y2="150" class="ln-thin ln-dash-sm" marker-end="url(#arrow-grey)"/>
+          <line x1="675" y1="90" x2="675" y2="150" class="ln-thin ln-dash-sm" marker-end="url(#arrow-grey)"/>
+          <line x1="695" y1="90" x2="785" y2="150" class="ln-thin ln-dash-sm" marker-end="url(#arrow-grey)"/>
+
+          <rect x="510" y="150" width="110" height="50" rx="8" class="box-teal"/>
+          <text x="565" y="171" class="lbl-white" font-size="10.5" text-anchor="middle">Harbor: Region A</text>
+          <rect x="620" y="150" width="110" height="50" rx="8" class="box-teal"/>
+          <text x="675" y="171" class="lbl-white" font-size="10.5" text-anchor="middle">Harbor: Region B</text>
+          <rect x="730" y="150" width="110" height="50" rx="8" class="box-teal"/>
+          <text x="785" y="171" class="lbl-white" font-size="10.5" text-anchor="middle">Harbor: Region C</text>
+
+          <line x1="545" y1="200" x2="520" y2="255" class="ln"/>
+          <line x1="585" y1="200" x2="600" y2="255" class="ln"/>
+          <line x1="655" y1="200" x2="640" y2="255" class="ln"/>
+          <line x1="695" y1="200" x2="710" y2="255" class="ln"/>
+          <line x1="765" y1="200" x2="750" y2="255" class="ln"/>
+          <line x1="805" y1="200" x2="825" y2="255" class="ln"/>
+          <circle cx="520" cy="265" r="11" class="box-cream"/>
+          <circle cx="600" cy="265" r="11" class="box-cream"/>
+          <circle cx="640" cy="265" r="11" class="box-cream"/>
+          <circle cx="710" cy="265" r="11" class="box-cream"/>
+          <circle cx="750" cy="265" r="11" class="box-cream"/>
+          <circle cx="825" cy="265" r="11" class="box-cream"/>
+          <text x="675" y="400" class="lbl-sm" text-anchor="middle" font-size="11.5">Each harbor is self-sufficient; HQ only coordinates between them</text>
+        </svg>
+      </div>
+      <ul class="dlegend">
+        <li><span class="ldot teal"></span>Control hub</li>
+        <li><span class="ldot white"></span>Regional cluster / customer</li>
+        <li><span class="ldot dash"></span>Coordination-only link</li>
+      </ul>
+    </section>
+    <section class="dcard" id="d11">
+      <div class="dcard-head"><span class="dnum">11</span><h2>Three layers in a region</h2></div>
+      <p class="dcap">The RC is the principal — the only layer with a durable source of truth. MCs are disposable "classrooms" that just host control-plane pods. Only customer workers run real workloads.</p>
+      <div class="dsvg-wrap">
+        <svg class="dg" viewBox="0 0 900 480" role="img" aria-label="Three layers in a region: the Regional Cluster as principal holding CLM, Platform API, MCR, kube-applier, and ArgoCD; Management Clusters below it as classrooms hosting many tenants' hosted control planes; and customer worker fleets at the bottom running the real workloads">
+          <rect x="270" y="40" width="360" height="92" rx="10" class="box-teal-tint2"/>
+          <text x="450" y="65" class="lbl-white" font-size="13" text-anchor="middle">Regional Cluster (RC) — the principal</text>
+          <text x="450" y="83" class="lbl-white-sm" text-anchor="middle">CLM · Platform API · MCR · kube-applier · ArgoCD</text>
+          <text x="450" y="99" class="lbl-white-sm" text-anchor="middle">the only durable source of truth in the region</text>
+          <text x="450" y="115" class="lbl-white-sm" text-anchor="middle">layer 1 of 3</text>
+
+          <line x1="330" y1="132" x2="240" y2="168" class="ln" marker-end="url(#arrow)"/>
+          <line x1="570" y1="132" x2="660" y2="168" class="ln" marker-end="url(#arrow)"/>
+          <text x="255" y="155" class="lbl-sm" font-size="10">kube-applier</text>
+          <text x="640" y="155" class="lbl-sm" font-size="10" text-anchor="end">reconciles</text>
+
+          <rect x="60" y="170" width="360" height="132" rx="10" class="box-cream"/>
+          <text x="240" y="190" class="lbl-teal" font-size="12" text-anchor="middle">Management Cluster (MC) — us-east-1a</text>
+          <text x="240" y="205" class="lbl-sm" text-anchor="middle">layer 2 · a "classroom" hosting many tenants</text>
+          <rect x="75" y="212" width="95" height="55" rx="6" class="box-teal"/>
+          <text x="122" y="235" class="lbl-white" font-size="10.5" text-anchor="middle">HCP: T1</text>
+          <text x="122" y="250" class="lbl-white-sm" text-anchor="middle">tenant 1</text>
+          <rect x="192" y="212" width="95" height="55" rx="6" class="box-teal"/>
+          <text x="239" y="235" class="lbl-white" font-size="10.5" text-anchor="middle">HCP: T2</text>
+          <text x="239" y="250" class="lbl-white-sm" text-anchor="middle">tenant 2</text>
+          <rect x="309" y="212" width="95" height="55" rx="6" class="box-teal"/>
+          <text x="356" y="235" class="lbl-white" font-size="10.5" text-anchor="middle">HCP: T3</text>
+          <text x="356" y="250" class="lbl-white-sm" text-anchor="middle">tenant 3</text>
+
+          <rect x="480" y="170" width="360" height="132" rx="10" class="box-cream"/>
+          <text x="660" y="190" class="lbl-teal" font-size="12" text-anchor="middle">Management Cluster (MC) — us-east-1b</text>
+          <text x="660" y="205" class="lbl-sm" text-anchor="middle">layer 2 · a "classroom" hosting many tenants</text>
+          <rect x="495" y="212" width="95" height="55" rx="6" class="box-teal"/>
+          <text x="542" y="235" class="lbl-white" font-size="10.5" text-anchor="middle">HCP: T4</text>
+          <text x="542" y="250" class="lbl-white-sm" text-anchor="middle">tenant 4</text>
+          <rect x="612" y="212" width="95" height="55" rx="6" class="box-teal"/>
+          <text x="659" y="235" class="lbl-white" font-size="10.5" text-anchor="middle">HCP: T5</text>
+          <text x="659" y="250" class="lbl-white-sm" text-anchor="middle">tenant 5</text>
+          <rect x="729" y="212" width="95" height="55" rx="6" class="box-teal"/>
+          <text x="776" y="235" class="lbl-white" font-size="10.5" text-anchor="middle">HCP: T6</text>
+          <text x="776" y="250" class="lbl-white-sm" text-anchor="middle">tenant 6</text>
+
+          <line x1="122" y1="267" x2="122" y2="326" class="ln-amber ln-dash" marker-end="url(#arrow-amber)"/>
+          <line x1="239" y1="267" x2="239" y2="326" class="ln-amber ln-dash" marker-end="url(#arrow-amber)"/>
+          <line x1="356" y1="267" x2="356" y2="326" class="ln-amber ln-dash" marker-end="url(#arrow-amber)"/>
+          <line x1="542" y1="267" x2="542" y2="326" class="ln-amber ln-dash" marker-end="url(#arrow-amber)"/>
+          <line x1="659" y1="267" x2="659" y2="326" class="ln-amber ln-dash" marker-end="url(#arrow-amber)"/>
+          <line x1="776" y1="267" x2="776" y2="326" class="ln-amber ln-dash" marker-end="url(#arrow-amber)"/>
+
+          <rect x="75" y="330" width="95" height="55" rx="6" class="box"/>
+          <text x="122" y="353" class="lbl" font-size="10.5" text-anchor="middle">Workers T1</text>
+          <text x="122" y="368" class="lbl-sm" text-anchor="middle">customer VPC</text>
+          <rect x="192" y="330" width="95" height="55" rx="6" class="box"/>
+          <text x="239" y="353" class="lbl" font-size="10.5" text-anchor="middle">Workers T2</text>
+          <text x="239" y="368" class="lbl-sm" text-anchor="middle">customer VPC</text>
+          <rect x="309" y="330" width="95" height="55" rx="6" class="box"/>
+          <text x="356" y="353" class="lbl" font-size="10.5" text-anchor="middle">Workers T3</text>
+          <text x="356" y="368" class="lbl-sm" text-anchor="middle">customer VPC</text>
+          <rect x="495" y="330" width="95" height="55" rx="6" class="box"/>
+          <text x="542" y="353" class="lbl" font-size="10.5" text-anchor="middle">Workers T4</text>
+          <text x="542" y="368" class="lbl-sm" text-anchor="middle">customer VPC</text>
+          <rect x="612" y="330" width="95" height="55" rx="6" class="box"/>
+          <text x="659" y="353" class="lbl" font-size="10.5" text-anchor="middle">Workers T5</text>
+          <text x="659" y="368" class="lbl-sm" text-anchor="middle">customer VPC</text>
+          <rect x="729" y="330" width="95" height="55" rx="6" class="box"/>
+          <text x="776" y="353" class="lbl" font-size="10.5" text-anchor="middle">Workers T6</text>
+          <text x="776" y="368" class="lbl-sm" text-anchor="middle">customer VPC</text>
+
+          <text x="450" y="420" class="lbl-sm" text-anchor="middle" font-size="12">layer 3 — the only layer running real customer workloads</text>
+          <text x="450" y="448" class="lbl-b" text-anchor="middle" font-size="12">MCs are cattle, not pets — rebuildable at any time from RC state</text>
+        </svg>
+      </div>
+      <ul class="dlegend">
+        <li><span class="ldot teal-tint"></span>RC — principal / source of truth</li>
+        <li><span class="ldot teal"></span>Hosted control plane (on an MC)</li>
+        <li><span class="ldot white"></span>Customer worker fleet</li>
+      </ul>
+    </section>
+    <section class="dcard" id="d12">
+      <div class="dcard-head"><span class="dnum">12</span><h2>Account topology</h2></div>
+      <p class="dcap">A small, fixed Central account holds org-wide identity and the meta-pipeline. Every region gets its own Regional account, plus one or more Management accounts underneath it.</p>
+      <div class="dsvg-wrap">
+        <svg class="dg" viewBox="0 0 900 420" role="img" aria-label="Account topology: a small fixed Central account holds identity, billing, and the pipeline-provisioner meta-pipeline; it fans out to one Regional account per region hosting the Regional Cluster, and one or more Management accounts per region hosting Management Clusters, with the Regional account coordinating Management accounts via cross-account roles">
+          <rect x="350" y="40" width="200" height="86" rx="9" class="box-teal"/>
+          <text x="450" y="66" class="lbl-white" font-size="12.5" text-anchor="middle">Central account</text>
+          <text x="450" y="83" class="lbl-white-sm" text-anchor="middle">identity/billing roots,</text>
+          <text x="450" y="97" class="lbl-white-sm" text-anchor="middle">pipeline-provisioner,</text>
+          <text x="450" y="111" class="lbl-white-sm" text-anchor="middle">cross-region coordination</text>
+          <rect x="560" y="46" width="120" height="24" rx="12" class="pill"/>
+          <text x="620" y="62" class="lbl-sm" text-anchor="middle" font-size="9.5">org-wide · fixed count</text>
+
+          <line x1="400" y1="126" x2="290" y2="216" class="ln" marker-end="url(#arrow)"/>
+          <line x1="500" y1="126" x2="620" y2="216" class="ln" marker-end="url(#arrow)"/>
+
+          <rect x="140" y="220" width="280" height="100" rx="9" class="box-teal-tint"/>
+          <text x="280" y="246" class="lbl-teal" font-size="12" text-anchor="middle">Regional account</text>
+          <text x="280" y="264" class="lbl-sm" text-anchor="middle">hosts the Regional Cluster (RC)</text>
+          <text x="280" y="278" class="lbl-sm" text-anchor="middle">+ supporting infra</text>
+          <rect x="290" y="288" width="130" height="22" rx="11" class="pill"/>
+          <text x="355" y="303" class="lbl-sm" text-anchor="middle" font-size="9.5">one per region</text>
+
+          <rect x="480" y="220" width="280" height="100" rx="9" class="box-teal-tint"/>
+          <text x="620" y="246" class="lbl-teal" font-size="12" text-anchor="middle">Management account(s)</text>
+          <text x="620" y="264" class="lbl-sm" text-anchor="middle">hosts Management Cluster(s)</text>
+          <text x="620" y="278" class="lbl-sm" text-anchor="middle">+ hosted control planes</text>
+          <rect x="480" y="288" width="150" height="22" rx="11" class="pill"/>
+          <text x="555" y="303" class="lbl-sm" text-anchor="middle" font-size="9.5">one or more per region</text>
+
+          <line x1="420" y1="270" x2="478" y2="270" class="ln-amber ln-dash" marker-end="url(#arrow-amber)"/>
+          <text x="450" y="330" class="lbl-amber" font-size="10" text-anchor="middle">cross-account</text>
+          <text x="450" y="343" class="lbl-amber" font-size="10" text-anchor="middle">IAM roles</text>
+
+          <text x="450" y="390" class="lbl-sm" text-anchor="middle" font-size="12">RC coordinates its region's Management accounts — never the reverse</text>
+        </svg>
+      </div>
+      <ul class="dlegend">
+        <li><span class="ldot teal"></span>Central account</li>
+        <li><span class="ldot teal-tint"></span>Per-region account</li>
+        <li><span class="ldot dash"></span>Cross-account role assumption</li>
+      </ul>
+    </section>
+    <section class="dcard" id="d13">
+      <div class="dcard-head"><span class="dnum">13</span><h2>Pipeline hierarchy</h2></div>
+      <p class="dcap">One meta-pipeline is the entry point for every infrastructure change. It fans out into a dedicated pipeline per RC and per MC, and each runs the identical three stages.</p>
+      <div class="dsvg-wrap">
+        <svg class="dg" viewBox="0 0 900 420" role="img" aria-label="Pipeline hierarchy: the pipeline-provisioner meta-pipeline fans out into a dedicated CodePipeline for the RC and one for each MC, and each pipeline runs validate, then deploy, then bootstrap stages before producing EKS infrastructure for the RC or MC">
+          <rect x="320" y="30" width="260" height="70" rx="9" class="box-teal"/>
+          <text x="450" y="58" class="lbl-white" font-size="12.5" text-anchor="middle">pipeline-provisioner</text>
+          <text x="450" y="75" class="lbl-white-sm" text-anchor="middle">meta-pipeline · entry point for all infra changes</text>
+
+          <line x1="380" y1="100" x2="290" y2="140" class="ln" marker-end="url(#arrow)"/>
+          <line x1="520" y1="100" x2="610" y2="140" class="ln" marker-end="url(#arrow)"/>
+
+          <rect x="110" y="142" width="320" height="58" rx="8" class="box-teal-tint"/>
+          <text x="270" y="166" class="lbl-teal" font-size="12" text-anchor="middle">RC pipeline</text>
+          <text x="270" y="182" class="lbl-sm" text-anchor="middle">dedicated CodePipeline per region</text>
+
+          <rect x="470" y="142" width="320" height="58" rx="8" class="box-teal-tint"/>
+          <text x="630" y="166" class="lbl-teal" font-size="12" text-anchor="middle">MC pipeline</text>
+          <text x="630" y="182" class="lbl-sm" text-anchor="middle">dedicated CodePipeline per Management Cluster</text>
+
+          <line x1="270" y1="200" x2="270" y2="222" class="ln-thin"/>
+          <line x1="630" y1="200" x2="630" y2="222" class="ln-thin"/>
+
+          <rect x="130" y="224" width="90" height="30" rx="15" class="pill"/><text x="175" y="243" class="lbl" font-size="10.5" text-anchor="middle">validate</text>
+          <line x1="220" y1="239" x2="235" y2="239" class="ln-thin" marker-end="url(#arrow-grey)"/>
+          <rect x="235" y="224" width="90" height="30" rx="15" class="pill"/><text x="280" y="243" class="lbl" font-size="10.5" text-anchor="middle">deploy</text>
+          <line x1="325" y1="239" x2="340" y2="239" class="ln-thin" marker-end="url(#arrow-grey)"/>
+          <rect x="340" y="224" width="90" height="30" rx="15" class="pill"/><text x="385" y="243" class="lbl" font-size="10.5" text-anchor="middle">bootstrap</text>
+
+          <rect x="490" y="224" width="90" height="30" rx="15" class="pill"/><text x="535" y="243" class="lbl" font-size="10.5" text-anchor="middle">validate</text>
+          <line x1="580" y1="239" x2="595" y2="239" class="ln-thin" marker-end="url(#arrow-grey)"/>
+          <rect x="595" y="224" width="90" height="30" rx="15" class="pill"/><text x="640" y="243" class="lbl" font-size="10.5" text-anchor="middle">deploy</text>
+          <line x1="685" y1="239" x2="700" y2="239" class="ln-thin" marker-end="url(#arrow-grey)"/>
+          <rect x="700" y="224" width="90" height="30" rx="15" class="pill"/><text x="745" y="243" class="lbl" font-size="10.5" text-anchor="middle">bootstrap</text>
+
+          <line x1="270" y1="254" x2="270" y2="286" class="ln" marker-end="url(#arrow)"/>
+          <line x1="630" y1="254" x2="630" y2="286" class="ln" marker-end="url(#arrow)"/>
+
+          <rect x="110" y="288" width="320" height="66" rx="8" class="box-teal-tint2"/>
+          <text x="270" y="313" class="lbl-white" font-size="12" text-anchor="middle">EKS infra: RC</text>
+          <text x="270" y="330" class="lbl-white-sm" text-anchor="middle">Regional Cluster + supporting services</text>
+
+          <rect x="470" y="288" width="320" height="66" rx="8" class="box-teal-tint2"/>
+          <text x="630" y="313" class="lbl-white" font-size="12" text-anchor="middle">EKS infra: MC(s)</text>
+          <text x="630" y="330" class="lbl-white-sm" text-anchor="middle">Management Cluster(s) + node pools</text>
+
+          <text x="450" y="392" class="lbl-sm" text-anchor="middle" font-size="12">Same three stages run for every RC and every MC — validate → deploy → bootstrap</text>
+        </svg>
+      </div>
+      <ul class="dlegend">
+        <li><span class="ldot teal"></span>Meta-pipeline (Central account)</li>
+        <li><span class="ldot teal-tint"></span>Per-target pipeline</li>
+        <li><span class="ldot white"></span>Pipeline stage</li>
+        <li><span class="ldot teal"></span>Resulting infrastructure</li>
+      </ul>
+    </section>
+    <section class="dcard" id="d14">
+      <div class="dcard-head"><span class="dnum">14</span><h2>Private EKS bootstrap</h2></div>
+      <p class="dcap">The new EKS cluster's API is private from the start, so Terraform itself can't reach it to finish setup. A one-shot Fargate task bridges that gap just long enough to install ArgoCD — then GitOps takes over permanently.</p>
+      <div class="dsvg-wrap">
+        <svg class="dg" viewBox="0 0 900 420" role="img" aria-label="Private EKS bootstrap sequence: Terraform provisions the EKS cluster but is blocked from reaching its private kube-apiserver, so an ECS Fargate task running inside the VPC installs ArgoCD as a one-time bootstrap, after which GitOps reconciliation takes over permanently">
+          <rect x="30" y="150" width="200" height="90" rx="9" class="box"/>
+          <text x="130" y="176" class="lbl" font-size="12" text-anchor="middle">Terraform</text>
+          <text x="130" y="193" class="lbl-sm" text-anchor="middle">provisions the EKS</text>
+          <text x="130" y="207" class="lbl-sm" text-anchor="middle">cluster + node pools</text>
+
+          <line x1="230" y1="175" x2="330" y2="175" class="ln-thin ln-dash" />
+          <text x="280" y="150" class="lbl-b" font-size="18" text-anchor="middle" fill="#a62c2c">✕</text>
+          <text x="280" y="135" class="lbl-sm" text-anchor="middle" font-size="10">blocked —</text>
+          <text x="280" y="205" class="lbl-sm" text-anchor="middle" font-size="10">private API,</text>
+          <text x="280" y="218" class="lbl-sm" text-anchor="middle" font-size="10">no route in</text>
+
+          <rect x="330" y="60" width="240" height="90" rx="9" class="box-danger"/>
+          <text x="450" y="86" class="lbl" font-size="12" text-anchor="middle">Private kube-apiserver</text>
+          <text x="450" y="103" class="lbl-sm" text-anchor="middle">reachable only from inside</text>
+          <text x="450" y="117" class="lbl-sm" text-anchor="middle">the VPC — by design</text>
+
+          <line x1="450" y1="150" x2="450" y2="188" class="ln" marker-end="url(#arrow)"/>
+
+          <rect x="330" y="190" width="240" height="90" rx="9" class="box-teal-tint2"/>
+          <text x="450" y="216" class="lbl-white" font-size="12" text-anchor="middle">ECS Fargate task</text>
+          <text x="450" y="233" class="lbl-white-sm" text-anchor="middle">runs inside the VPC — one-shot,</text>
+          <text x="450" y="247" class="lbl-white-sm" text-anchor="middle">installs ArgoCD, then exits</text>
+
+          <line x1="570" y1="235" x2="668" y2="235" class="ln-amber" marker-end="url(#arrow-amber)"/>
+          <text x="620" y="222" class="lbl-amber" font-size="10" text-anchor="middle">hands off</text>
+
+          <rect x="670" y="190" width="200" height="90" rx="9" class="box-teal-tint"/>
+          <text x="770" y="216" class="lbl-teal" font-size="12" text-anchor="middle">ArgoCD</text>
+          <text x="770" y="233" class="lbl-sm" text-anchor="middle">GitOps reconciliation</text>
+          <text x="770" y="247" class="lbl-sm" text-anchor="middle">takes over permanently</text>
+
+          <line x1="130" y1="240" x2="130" y2="330" class="ln-thin ln-dash"/>
+          <line x1="450" y1="280" x2="450" y2="330" class="ln-thin ln-dash"/>
+          <line x1="770" y1="280" x2="770" y2="330" class="ln-thin ln-dash"/>
+          <text x="130" y="350" class="lbl-sm" text-anchor="middle" font-size="10.5">step 1 — infra only</text>
+          <text x="450" y="350" class="lbl-sm" text-anchor="middle" font-size="10.5">step 2 — narrow, temporary access</text>
+          <text x="770" y="350" class="lbl-sm" text-anchor="middle" font-size="10.5">step 3 — ongoing, no Terraform apply needed</text>
+
+          <text x="450" y="395" class="lbl-b" text-anchor="middle" font-size="12.5">Terraform never talks to the running cluster again after handoff</text>
+        </svg>
+      </div>
+      <ul class="dlegend">
+        <li><span class="ldot white"></span>Terraform-managed step</li>
+        <li><span class="ldot amber-tint" style="background:rgba(166,44,44,.1); border-color:#a62c2c"></span>Blocked path</li>
+        <li><span class="ldot teal"></span>One-shot bootstrap</li>
+        <li><span class="ldot teal-tint"></span>Steady-state GitOps</li>
+      </ul>
+    </section>
+    <section class="dcard" id="d15">
+      <div class="dcard-head"><span class="dnum">15</span><h2>ApplicationSet matrix</h2></div>
+      <p class="dcap">ArgoCD's ApplicationSet is a matrix generator: cluster identity × chart folder. Add a region and it inherits every applicable chart automatically; add a chart and it rolls out to every matching cluster.</p>
+      <div class="dsvg-wrap">
+        <svg class="dg" viewBox="0 0 900 400" role="img" aria-label="ApplicationSet matrix generator: rows are cluster identities such as the Regional Cluster and several Management Clusters, columns are chart folders such as base, RC-only, MC-only, and addons, and the matrix cross product generates Application objects for every applicable combination">
+          <text x="90" y="86" class="lbl-b" font-size="10.5" text-anchor="middle">chart folder →</text>
+          <text x="90" y="128" class="lbl-b" font-size="10.5" text-anchor="middle">cluster identity ↓</text>
+
+          <text x="242" y="85" class="lbl-b" font-size="11.5" text-anchor="middle">base</text>
+          <text x="367" y="85" class="lbl-b" font-size="11.5" text-anchor="middle">rc-only</text>
+          <text x="492" y="85" class="lbl-b" font-size="11.5" text-anchor="middle">mc-only</text>
+          <text x="617" y="85" class="lbl-b" font-size="11.5" text-anchor="middle">addons</text>
+
+          <text x="170" y="132" class="lbl" font-size="11" text-anchor="end">RC — us-east-1</text>
+          <text x="170" y="187" class="lbl" font-size="11" text-anchor="end">MC — us-east-1a</text>
+          <text x="170" y="242" class="lbl" font-size="11" text-anchor="end">MC — us-east-1b</text>
+          <text x="170" y="297" class="lbl" font-size="11" text-anchor="end">MC — eu-west-1a</text>
+
+          <rect x="180" y="100" width="500" height="220" rx="4" class="box"/>
+          <line x1="305" y1="100" x2="305" y2="320" class="ln-thin"/>
+          <line x1="430" y1="100" x2="430" y2="320" class="ln-thin"/>
+          <line x1="555" y1="100" x2="555" y2="320" class="ln-thin"/>
+          <line x1="180" y1="155" x2="680" y2="155" class="ln-thin"/>
+          <line x1="180" y1="210" x2="680" y2="210" class="ln-thin"/>
+          <line x1="180" y1="265" x2="680" y2="265" class="ln-thin"/>
+
+          <circle cx="242" cy="127" r="7" class="pill-amber"/>
+          <text x="367" y="132" class="lbl-sm" text-anchor="middle">—</text>
+          <text x="492" y="132" class="lbl-sm" text-anchor="middle">—</text>
+          <circle cx="617" cy="127" r="7" class="pill-amber"/>
+
+          <circle cx="242" cy="182" r="7" class="pill-amber"/>
+          <text x="367" y="187" class="lbl-sm" text-anchor="middle">—</text>
+          <circle cx="492" cy="182" r="7" class="pill-amber"/>
+          <circle cx="617" cy="182" r="7" class="pill-amber"/>
+
+          <circle cx="242" cy="237" r="7" class="pill-amber"/>
+          <text x="367" y="242" class="lbl-sm" text-anchor="middle">—</text>
+          <circle cx="492" cy="237" r="7" class="pill-amber"/>
+          <circle cx="617" cy="237" r="7" class="pill-amber"/>
+
+          <circle cx="242" cy="292" r="7" class="pill-amber"/>
+          <text x="367" y="297" class="lbl-sm" text-anchor="middle">—</text>
+          <circle cx="492" cy="292" r="7" class="pill-amber"/>
+          <circle cx="617" cy="292" r="7" class="pill-amber"/>
+
+          <line x1="682" y1="210" x2="718" y2="210" class="ln" marker-end="url(#arrow)"/>
+
+          <rect x="720" y="110" width="165" height="210" rx="9" class="box-teal-tint2"/>
+          <text x="802" y="134" class="lbl-white" font-size="11.5" text-anchor="middle">Generated Apps</text>
+          <text x="802" y="160" class="lbl-white-sm" text-anchor="middle" font-size="10">rc/us-east-1-base</text>
+          <text x="802" y="178" class="lbl-white-sm" text-anchor="middle" font-size="10">rc/us-east-1-addons</text>
+          <text x="802" y="196" class="lbl-white-sm" text-anchor="middle" font-size="10">mc/us-east-1a-mconly</text>
+          <text x="802" y="214" class="lbl-white-sm" text-anchor="middle" font-size="10">mc/us-east-1a-base</text>
+          <text x="802" y="232" class="lbl-white-sm" text-anchor="middle" font-size="10">mc/us-east-1b-mconly</text>
+          <text x="802" y="250" class="lbl-white-sm" text-anchor="middle" font-size="10">mc/eu-west-1a-base</text>
+          <text x="802" y="268" class="lbl-white-sm" text-anchor="middle" font-size="10">…one Application per</text>
+          <text x="802" y="284" class="lbl-white-sm" text-anchor="middle" font-size="10">applicable cell</text>
+
+          <text x="450" y="360" class="lbl-sm" text-anchor="middle" font-size="12">Add a region → its RC/MC instantly get every applicable chart, automatically</text>
+        </svg>
+      </div>
+      <ul class="dlegend">
+        <li><span class="ldot amber"></span>Applicable — Application generated</li>
+        <li><span class="ldot white"></span>Not applicable to that cluster type</li>
+      </ul>
+    </section>
+    <section class="dcard" id="d16">
+      <div class="dcard-head"><span class="dnum">16</span><h2>Day-to-day request path</h2></div>
+      <p class="dcap">Every change — human or automated — takes the same seven hops: authenticate at the gateway, land in CLM as desired state, then let kube-applier quietly reconcile it onto real infrastructure.</p>
+      <div class="dsvg-wrap">
+        <svg class="dg" viewBox="0 0 900 300" role="img" aria-label="Day to day request path: a user via rosactl calls the API Gateway which authenticates with SigV4, reaching the Platform API, which records desired state into CLM, which kube-applier reconciles onto the Management Cluster running HyperShift, ultimately updating worker nodes">
+          <g>
+            <rect x="15" y="70" width="110" height="110" rx="8" class="box"/>
+            <rect x="21" y="76" width="20" height="20" rx="4" class="box-amber"/><text x="31" y="90" class="num-text" font-size="11">1</text>
+            <text x="70" y="112" class="lbl" font-size="11" text-anchor="middle">User /</text>
+            <text x="70" y="127" class="lbl" font-size="11" text-anchor="middle">rosactl</text>
+            <text x="70" y="146" class="lbl-sm" text-anchor="middle">CLI or console</text>
+            <text x="70" y="159" class="lbl-sm" text-anchor="middle">issues request</text>
+          </g>
+          <line x1="127" y1="125" x2="138" y2="125" class="ln" marker-end="url(#arrow)"/>
+          <g>
+            <rect x="140" y="70" width="110" height="110" rx="8" class="box-amber-tint"/>
+            <rect x="146" y="76" width="20" height="20" rx="4" class="box-amber"/><text x="156" y="90" class="num-text" font-size="11">2</text>
+            <text x="195" y="112" class="lbl-amber" font-size="11" text-anchor="middle">API Gateway</text>
+            <text x="195" y="131" class="lbl-sm" text-anchor="middle">SigV4 auth —</text>
+            <text x="195" y="144" class="lbl-sm" text-anchor="middle">caller = IAM</text>
+            <text x="195" y="157" class="lbl-sm" text-anchor="middle">principal</text>
+          </g>
+          <line x1="252" y1="125" x2="263" y2="125" class="ln" marker-end="url(#arrow)"/>
+          <g>
+            <rect x="265" y="70" width="110" height="110" rx="8" class="box"/>
+            <rect x="271" y="76" width="20" height="20" rx="4" class="box-amber"/><text x="281" y="90" class="num-text" font-size="11">3</text>
+            <text x="320" y="112" class="lbl" font-size="11" text-anchor="middle">Platform API</text>
+            <text x="320" y="131" class="lbl-sm" text-anchor="middle">rosa-hyperfleet-</text>
+            <text x="320" y="144" class="lbl-sm" text-anchor="middle">api validates</text>
+            <text x="320" y="157" class="lbl-sm" text-anchor="middle">the request</text>
+          </g>
+          <line x1="377" y1="125" x2="388" y2="125" class="ln" marker-end="url(#arrow)"/>
+          <g>
+            <rect x="390" y="70" width="110" height="110" rx="8" class="box-teal-tint2"/>
+            <rect x="396" y="76" width="20" height="20" rx="4" class="box-amber"/><text x="406" y="90" class="num-text" font-size="11">4</text>
+            <text x="445" y="112" class="lbl-white" font-size="11" text-anchor="middle">CLM</text>
+            <text x="445" y="131" class="lbl-white-sm" text-anchor="middle">records desired</text>
+            <text x="445" y="144" class="lbl-white-sm" text-anchor="middle">state — RDS /</text>
+            <text x="445" y="157" class="lbl-white-sm" text-anchor="middle">Aurora, region SoT</text>
+          </g>
+          <line x1="502" y1="125" x2="513" y2="125" class="ln" marker-end="url(#arrow)"/>
+          <g>
+            <rect x="515" y="70" width="110" height="110" rx="8" class="box-teal-tint"/>
+            <rect x="521" y="76" width="20" height="20" rx="4" class="box-amber"/><text x="531" y="90" class="num-text" font-size="11">5</text>
+            <text x="570" y="112" class="lbl-teal" font-size="11" text-anchor="middle">kube-applier</text>
+            <text x="570" y="131" class="lbl-sm" text-anchor="middle">reconciles via</text>
+            <text x="570" y="144" class="lbl-sm" text-anchor="middle">DynamoDB</text>
+            <text x="570" y="157" class="lbl-sm" text-anchor="middle">desired/status diff</text>
+          </g>
+          <line x1="627" y1="125" x2="638" y2="125" class="ln" marker-end="url(#arrow)"/>
+          <g>
+            <rect x="640" y="70" width="110" height="110" rx="8" class="box-teal-tint"/>
+            <rect x="646" y="76" width="20" height="20" rx="4" class="box-amber"/><text x="656" y="90" class="num-text" font-size="11">6</text>
+            <text x="695" y="107" class="lbl-teal" font-size="10.5" text-anchor="middle">MC /</text>
+            <text x="695" y="121" class="lbl-teal" font-size="10.5" text-anchor="middle">HyperShift</text>
+            <text x="695" y="140" class="lbl-sm" text-anchor="middle">HCP pods updated</text>
+            <text x="695" y="153" class="lbl-sm" text-anchor="middle">for the tenant</text>
+          </g>
+          <line x1="752" y1="125" x2="763" y2="125" class="ln" marker-end="url(#arrow)"/>
+          <g>
+            <rect x="765" y="70" width="110" height="110" rx="8" class="box"/>
+            <rect x="771" y="76" width="20" height="20" rx="4" class="box-amber"/><text x="781" y="90" class="num-text" font-size="11">7</text>
+            <text x="820" y="112" class="lbl" font-size="11" text-anchor="middle">Worker nodes</text>
+            <text x="820" y="131" class="lbl-sm" text-anchor="middle">join or scale to</text>
+            <text x="820" y="144" class="lbl-sm" text-anchor="middle">match the new</text>
+            <text x="820" y="157" class="lbl-sm" text-anchor="middle">desired state</text>
+          </g>
+
+          <text x="450" y="215" class="lbl-sm" text-anchor="middle" font-size="12">Every write lands in CLM first — kube-applier only ever reconciles toward what CLM says should exist</text>
+        </svg>
+      </div>
+      <ul class="dlegend">
+        <li><span class="ldot amber-tint"></span>Authentication boundary</li>
+        <li><span class="ldot teal"></span>Desired-state store</li>
+        <li><span class="ldot teal-tint"></span>Reconciliation layer</li>
+      </ul>
+    </section>
+    <section class="dcard" id="d17">
+      <div class="dcard-head"><span class="dnum">17</span><h2>Regional DNS hierarchy</h2></div>
+      <p class="dcap"><code>deployment_name</code> is the key that routes a cluster's DNS into one of several shards — splitting the zone tree keeps any one hosted zone from growing without bound, and the whole chain is DNSSEC-signed.</p>
+      <div class="dsvg-wrap">
+        <svg class="dg" viewBox="0 0 900 420" role="img" aria-label="Regional DNS hierarchy: openshiftapps.com delegates to rosa, which shards into multiple Route 53 hosted zones, each of which holds several deployment_name entries whose api records point at individual clusters, all DNSSEC-signed end to end">
+          <rect x="370" y="30" width="160" height="52" rx="8" class="box-teal"/>
+          <text x="450" y="52" class="lbl-white" font-size="12" text-anchor="middle">openshiftapps.com</text>
+          <text x="450" y="68" class="lbl-white-sm" text-anchor="middle">root, DNSSEC-signed</text>
+
+          <line x1="450" y1="82" x2="450" y2="108" class="ln" marker-end="url(#arrow)"/>
+          <rect x="370" y="110" width="160" height="52" rx="8" class="box-teal-tint2"/>
+          <text x="450" y="132" class="lbl-white" font-size="12" text-anchor="middle">rosa</text>
+          <text x="450" y="148" class="lbl-white-sm" text-anchor="middle">delegated zone</text>
+
+          <line x1="420" y1="162" x2="175" y2="198" class="ln" marker-end="url(#arrow)"/>
+          <line x1="450" y1="162" x2="450" y2="198" class="ln" marker-end="url(#arrow)"/>
+          <line x1="480" y1="162" x2="725" y2="198" class="ln" marker-end="url(#arrow)"/>
+
+          <rect x="90" y="200" width="170" height="55" rx="8" class="box-teal-tint"/>
+          <text x="175" y="222" class="lbl-teal" font-size="11" text-anchor="middle">shard-0.rosa</text>
+          <text x="175" y="238" class="lbl-sm" text-anchor="middle">Route 53 zone, DNSSEC</text>
+          <rect x="365" y="200" width="170" height="55" rx="8" class="box-teal-tint"/>
+          <text x="450" y="222" class="lbl-teal" font-size="11" text-anchor="middle">shard-1.rosa</text>
+          <text x="450" y="238" class="lbl-sm" text-anchor="middle">Route 53 zone, DNSSEC</text>
+          <rect x="640" y="200" width="170" height="55" rx="8" class="box-teal-tint"/>
+          <text x="725" y="222" class="lbl-teal" font-size="11" text-anchor="middle">shard-2.rosa</text>
+          <text x="725" y="238" class="lbl-sm" text-anchor="middle">Route 53 zone, DNSSEC</text>
+
+          <text x="450" y="278" class="lbl-sm" text-anchor="middle" font-size="10.5">deployment_name hashes to a shard</text>
+
+          <line x1="140" y1="255" x2="115" y2="298" class="ln-thin" marker-end="url(#arrow-grey)"/>
+          <line x1="210" y1="255" x2="235" y2="298" class="ln-thin" marker-end="url(#arrow-grey)"/>
+          <line x1="415" y1="255" x2="390" y2="298" class="ln-thin" marker-end="url(#arrow-grey)"/>
+          <line x1="485" y1="255" x2="510" y2="298" class="ln-thin" marker-end="url(#arrow-grey)"/>
+          <line x1="690" y1="255" x2="665" y2="298" class="ln-thin" marker-end="url(#arrow-grey)"/>
+          <line x1="760" y1="255" x2="785" y2="298" class="ln-thin" marker-end="url(#arrow-grey)"/>
+
+          <rect x="60" y="300" width="110" height="58" rx="7" class="box"/>
+          <text x="115" y="320" class="lbl-sm" text-anchor="middle" font-size="10">{deployment_name}</text>
+          <text x="115" y="335" class="lbl-sm" text-anchor="middle" font-size="9.5">api → cluster LB</text>
+          <rect x="180" y="300" width="110" height="58" rx="7" class="box"/>
+          <text x="235" y="320" class="lbl-sm" text-anchor="middle" font-size="10">{deployment_name}</text>
+          <text x="235" y="335" class="lbl-sm" text-anchor="middle" font-size="9.5">api → cluster LB</text>
+          <rect x="335" y="300" width="110" height="58" rx="7" class="box"/>
+          <text x="390" y="320" class="lbl-sm" text-anchor="middle" font-size="10">{deployment_name}</text>
+          <text x="390" y="335" class="lbl-sm" text-anchor="middle" font-size="9.5">api → cluster LB</text>
+          <rect x="455" y="300" width="110" height="58" rx="7" class="box"/>
+          <text x="510" y="320" class="lbl-sm" text-anchor="middle" font-size="10">{deployment_name}</text>
+          <text x="510" y="335" class="lbl-sm" text-anchor="middle" font-size="9.5">api → cluster LB</text>
+          <rect x="610" y="300" width="110" height="58" rx="7" class="box"/>
+          <text x="665" y="320" class="lbl-sm" text-anchor="middle" font-size="10">{deployment_name}</text>
+          <text x="665" y="335" class="lbl-sm" text-anchor="middle" font-size="9.5">api → cluster LB</text>
+          <rect x="730" y="300" width="110" height="58" rx="7" class="box"/>
+          <text x="785" y="320" class="lbl-sm" text-anchor="middle" font-size="10">{deployment_name}</text>
+          <text x="785" y="335" class="lbl-sm" text-anchor="middle" font-size="9.5">api → cluster LB</text>
+
+          <text x="450" y="395" class="lbl-sm" text-anchor="middle" font-size="12">Sharding keeps any single zone under Route 53's record-count limits</text>
+        </svg>
+      </div>
+      <ul class="dlegend">
+        <li><span class="ldot teal"></span>Root / delegated zone</li>
+        <li><span class="ldot teal-tint"></span>Zone shard</li>
+        <li><span class="ldot white"></span>Per-cluster record</li>
+      </ul>
+    </section>
+    <section class="dcard" id="d18">
+      <div class="dcard-head"><span class="dnum">18</span><h2>Regional OIDC ownership</h2></div>
+      <p class="dcap">A hosted control plane runs on an MC, but its OIDC issuer identity lives with the RC. The MC writes cross-account into the RC's bucket, so every customer trust policy only ever names one regional issuer.</p>
+      <div class="dsvg-wrap">
+        <svg class="dg" viewBox="0 0 900 400" role="img" aria-label="Regional OIDC ownership: the Management Cluster writes OIDC discovery documents cross-account into the Regional Cluster's S3 bucket and CloudFront distribution, which serves as the region's stable OIDC issuer URL; AWS STS validates hosted-cluster service account tokens against that issuer to grant IAM roles">
+          <rect x="40" y="60" width="260" height="90" rx="9" class="box-teal-tint"/>
+          <text x="170" y="86" class="lbl-teal" font-size="12.5" text-anchor="middle">Management Cluster (MC)</text>
+          <text x="170" y="104" class="lbl-sm" text-anchor="middle">hosts the HCP; writes issuer</text>
+          <text x="170" y="118" class="lbl-sm" text-anchor="middle">docs cross-account into the RC</text>
+          <text x="170" y="132" class="lbl-sm" text-anchor="middle">bucket via IAM role assumption</text>
+
+          <line x1="300" y1="105" x2="358" y2="105" class="ln" marker-end="url(#arrow)"/>
+          <text x="330" y="90" class="lbl-sm" font-size="9.5" text-anchor="middle">writes</text>
+
+          <rect x="360" y="50" width="290" height="150" rx="9" class="box-teal-tint2"/>
+          <text x="505" y="72" class="lbl-white" font-size="12.5" text-anchor="middle">Regional Cluster (RC) owns:</text>
+          <rect x="378" y="86" width="120" height="55" rx="6" class="box-teal2"/>
+          <text x="438" y="108" class="lbl-white" font-size="11" text-anchor="middle">S3 bucket</text>
+          <text x="438" y="123" class="lbl-white-sm" text-anchor="middle">OIDC docs + JWKS</text>
+          <rect x="512" y="86" width="120" height="55" rx="6" class="box-teal2"/>
+          <text x="572" y="108" class="lbl-white" font-size="11" text-anchor="middle">CloudFront</text>
+          <text x="572" y="123" class="lbl-white-sm" text-anchor="middle">stable issuer URL</text>
+          <line x1="498" y1="113" x2="510" y2="113" class="ln-white" marker-end="url(#arrow-white)"/>
+          <text x="505" y="175" class="lbl-white-sm" text-anchor="middle">one issuer URL per region — regardless of which MC hosts the cluster</text>
+
+          <line x1="652" y1="125" x2="710" y2="125" class="ln" marker-end="url(#arrow)"/>
+          <text x="680" y="110" class="lbl-sm" font-size="9.5" text-anchor="middle">issuer URL</text>
+
+          <rect x="712" y="60" width="170" height="90" rx="9" class="box"/>
+          <text x="797" y="86" class="lbl" font-size="12" text-anchor="middle">AWS STS</text>
+          <text x="797" y="104" class="lbl-sm" text-anchor="middle">validates the HCP's</text>
+          <text x="797" y="118" class="lbl-sm" text-anchor="middle">service-account JWT</text>
+          <text x="797" y="132" class="lbl-sm" text-anchor="middle">against that issuer</text>
+
+          <rect x="80" y="230" width="740" height="80" rx="9" class="box-cream"/>
+          <text x="450" y="256" class="lbl-b" font-size="12" text-anchor="middle">Why the split matters</text>
+          <text x="450" y="277" class="lbl-sm" text-anchor="middle">Customer IAM trust policies only ever reference the RC's issuer URL —</text>
+          <text x="450" y="293" class="lbl-sm" text-anchor="middle">never an MC-specific one — even as clusters move or MCs are rebuilt</text>
+
+          <text x="450" y="360" class="lbl-sm" text-anchor="middle" font-size="12">RC = stable identity root · MC = disposable compute the identity happens to run on</text>
+        </svg>
+      </div>
+      <ul class="dlegend">
+        <li><span class="ldot teal-tint"></span>Management Cluster (writer)</li>
+        <li><span class="ldot teal"></span>Regional Cluster (issuer owner)</li>
+        <li><span class="ldot white"></span>AWS STS (validator)</li>
+      </ul>
+    </section>
+    <section class="dcard" id="d19">
+      <div class="dcard-head"><span class="dnum">19</span><h2>Observability pipeline</h2></div>
+      <p class="dcap">Metrics, logs, and alerts each take a different path from an MC up to the region: metrics ride SigV4 through a gateway into Thanos, app logs ship via Vector into Loki, infra signals go straight to CloudWatch.</p>
+      <div class="dsvg-wrap">
+        <svg class="dg" viewBox="0 0 900 440" role="img" aria-label="Observability pipeline: Management Cluster Prometheus remote-writes metrics through the RHOBS API Gateway to the Regional Cluster's Thanos and S3 store, Vector ships application logs to Loki, node and control plane metrics go to AWS CloudWatch, and the Regional Cluster's AlertManager fans alerts out to PagerDuty and Slack">
+          <rect x="30" y="55" width="260" height="310" rx="10" class="box-cream"/>
+          <text x="160" y="78" class="lbl-teal" font-size="12.5" text-anchor="middle">Management Cluster</text>
+
+          <rect x="45" y="88" width="230" height="55" rx="7" class="box-teal-tint"/>
+          <text x="160" y="109" class="lbl" font-size="11" text-anchor="middle">Prometheus</text>
+          <text x="160" y="124" class="lbl-sm" text-anchor="middle">local scrape, per MC</text>
+
+          <rect x="45" y="155" width="230" height="55" rx="7" class="box-teal-tint"/>
+          <text x="160" y="176" class="lbl" font-size="11" text-anchor="middle">Vector</text>
+          <text x="160" y="191" class="lbl-sm" text-anchor="middle">application log shipping</text>
+
+          <rect x="45" y="222" width="230" height="55" rx="7" class="box-teal-tint"/>
+          <text x="160" y="243" class="lbl" font-size="11" text-anchor="middle">Node &amp; CP metrics/logs</text>
+          <text x="160" y="258" class="lbl-sm" text-anchor="middle">platform, infra-focused</text>
+
+          <line x1="160" y1="277" x2="160" y2="298" class="ln-thin" marker-end="url(#arrow-grey)"/>
+          <rect x="45" y="300" width="230" height="52" rx="7" class="box"/>
+          <text x="160" y="321" class="lbl" font-size="11" text-anchor="middle">AWS CloudWatch</text>
+          <text x="160" y="336" class="lbl-sm" text-anchor="middle">direct, AWS-native path</text>
+
+          <rect x="340" y="140" width="190" height="66" rx="8" class="box-amber-tint"/>
+          <text x="435" y="163" class="lbl-amber" font-size="11.5" text-anchor="middle">RHOBS API Gateway</text>
+          <text x="435" y="179" class="lbl-sm" text-anchor="middle">SigV4 auth, same pattern</text>
+          <text x="435" y="192" class="lbl-sm" text-anchor="middle">as the customer Platform API</text>
+
+          <line x1="277" y1="113" x2="345" y2="152" class="ln" marker-end="url(#arrow)"/>
+          <text x="300" y="122" class="lbl-sm" font-size="9.5">remote_write</text>
+
+          <line x1="277" y1="183" x2="592" y2="188" class="ln-amber ln-dash" marker-end="url(#arrow-amber)"/>
+          <text x="435" y="230" class="lbl-amber" font-size="10" text-anchor="middle">log shipping (Vector → Loki)</text>
+
+          <rect x="580" y="55" width="290" height="310" rx="10" class="box-teal-tint2"/>
+          <text x="725" y="78" class="lbl-white" font-size="12.5" text-anchor="middle">Regional Cluster (RC)</text>
+
+          <rect x="595" y="90" width="260" height="55" rx="7" class="box-teal2"/>
+          <text x="725" y="111" class="lbl-white" font-size="11" text-anchor="middle">Thanos (+ S3)</text>
+          <text x="725" y="126" class="lbl-white-sm" text-anchor="middle">long-term storage, Pod Identity</text>
+
+          <rect x="595" y="157" width="260" height="55" rx="7" class="box-teal2"/>
+          <text x="725" y="178" class="lbl-white" font-size="11" text-anchor="middle">Loki</text>
+          <text x="725" y="193" class="lbl-white-sm" text-anchor="middle">application logs, queryable</text>
+
+          <rect x="595" y="224" width="260" height="55" rx="7" class="box-teal2"/>
+          <text x="725" y="245" class="lbl-white" font-size="11" text-anchor="middle">AlertManager</text>
+          <text x="725" y="260" class="lbl-white-sm" text-anchor="middle">alert routing &amp; fan-out</text>
+
+          <line x1="530" y1="173" x2="592" y2="118" class="ln" marker-end="url(#arrow)"/>
+          <text x="565" y="145" class="lbl-sm" font-size="9.5" text-anchor="middle">authenticated</text>
+          <text x="565" y="157" class="lbl-sm" font-size="9.5" text-anchor="middle">metrics</text>
+
+          <line x1="670" y1="280" x2="650" y2="303" class="ln-amber" marker-end="url(#arrow-amber)"/>
+          <line x1="780" y1="280" x2="800" y2="303" class="ln-amber" marker-end="url(#arrow-amber)"/>
+          <rect x="600" y="305" width="100" height="30" rx="15" class="pill"/>
+          <text x="650" y="324" class="lbl-teal" font-size="10" text-anchor="middle">PagerDuty</text>
+          <rect x="750" y="305" width="100" height="30" rx="15" class="pill"/>
+          <text x="800" y="324" class="lbl-teal" font-size="10" text-anchor="middle">Slack</text>
+
+          <text x="450" y="405" class="lbl-sm" text-anchor="middle" font-size="12">One authenticated pattern (SigV4) for both customer and internal telemetry traffic</text>
+        </svg>
+      </div>
+      <ul class="dlegend">
+        <li><span class="ldot teal-tint"></span>MC-side collector</li>
+        <li><span class="ldot amber-tint"></span>Gateway / auth boundary</li>
+        <li><span class="ldot teal"></span>RC-side store</li>
+        <li><span class="ldot white"></span>Notification channel</li>
+      </ul>
+    </section>
+    <section class="dcard" id="d20">
+      <div class="dcard-head"><span class="dnum">20</span><h2>ZOA / Trusted Actions</h2></div>
+      <p class="dcap">No SRE holds a standing kubeconfig or long-lived credential. A routine need runs as a pre-approved recipe through the Platform API, gets ephemeral scoped credentials for one invocation, and leaves a full audit trail.</p>
+      <div class="dsvg-wrap">
+        <svg class="dg" viewBox="0 0 900 400" role="img" aria-label="Zero Operator Access and Trusted Actions: the default posture is no standing human access; an SRE instead selects a pre-approved recipe from the Trusted Actions catalog, the Platform API validates it, an ephemeral job with short-lived scoped credentials executes the action against RC, MC, or hosted-cluster infrastructure, and everything is written to an audit log">
+          <rect x="60" y="26" width="780" height="46" rx="8" class="box-danger"/>
+          <text x="450" y="54" class="lbl" font-size="12" text-anchor="middle" fill="#a62c2c">Default posture: Zero Operator Access (ZOA) — no standing credentials to any RC, MC, or hosted-cluster infra</text>
+
+          <rect x="30" y="120" width="150" height="92" rx="8" class="box"/>
+          <text x="105" y="150" class="lbl" font-size="11.5" text-anchor="middle">SRE / operator</text>
+          <text x="105" y="168" class="lbl-sm" text-anchor="middle">has a routine</text>
+          <text x="105" y="181" class="lbl-sm" text-anchor="middle">operational need</text>
+
+          <line x1="182" y1="166" x2="205" y2="166" class="ln" marker-end="url(#arrow)"/>
+          <rect x="207" y="120" width="150" height="92" rx="8" class="box-amber-tint"/>
+          <text x="282" y="150" class="lbl-amber" font-size="11.5" text-anchor="middle">Trusted Actions</text>
+          <text x="282" y="168" class="lbl-sm" text-anchor="middle">selects a pre-approved</text>
+          <text x="282" y="181" class="lbl-sm" text-anchor="middle">recipe from the catalog</text>
+
+          <line x1="359" y1="166" x2="382" y2="166" class="ln" marker-end="url(#arrow)"/>
+          <rect x="384" y="120" width="150" height="92" rx="8" class="box"/>
+          <text x="459" y="150" class="lbl" font-size="11.5" text-anchor="middle">Platform API</text>
+          <text x="459" y="168" class="lbl-sm" text-anchor="middle">validates request</text>
+          <text x="459" y="181" class="lbl-sm" text-anchor="middle">against the catalog</text>
+
+          <line x1="536" y1="166" x2="559" y2="166" class="ln" marker-end="url(#arrow)"/>
+          <rect x="561" y="120" width="160" height="92" rx="8" class="box-teal-tint2"/>
+          <text x="641" y="146" class="lbl-white" font-size="11.5" text-anchor="middle">Ephemeral job</text>
+          <text x="641" y="164" class="lbl-white-sm" text-anchor="middle">short-lived, scoped creds,</text>
+          <text x="641" y="178" class="lbl-white-sm" text-anchor="middle">single invocation only</text>
+
+          <line x1="723" y1="166" x2="746" y2="166" class="ln" marker-end="url(#arrow)"/>
+          <rect x="748" y="120" width="122" height="92" rx="8" class="box-teal-tint"/>
+          <text x="809" y="150" class="lbl-teal" font-size="11" text-anchor="middle">Target</text>
+          <text x="809" y="166" class="lbl-sm" text-anchor="middle">RC / MC /</text>
+          <text x="809" y="179" class="lbl-sm" text-anchor="middle">hosted cluster</text>
+
+          <line x1="282" y1="212" x2="330" y2="270" class="ln-thin ln-dash" marker-end="url(#arrow-grey)"/>
+          <line x1="641" y1="212" x2="580" y2="270" class="ln-thin ln-dash" marker-end="url(#arrow-grey)"/>
+
+          <rect x="210" y="272" width="480" height="66" rx="9" class="box-cream"/>
+          <text x="450" y="296" class="lbl-b" font-size="12" text-anchor="middle">Audit log</text>
+          <text x="450" y="315" class="lbl-sm" text-anchor="middle">full PR history for the recipe + a complete invocation log for the run</text>
+
+          <text x="450" y="378" class="lbl-sm" text-anchor="middle" font-size="12">Every access path is a deliberate, time-boxed exception to default-deny</text>
+        </svg>
+      </div>
+      <ul class="dlegend">
+        <li><span class="ldot amber-tint"></span>Pre-approved recipe</li>
+        <li><span class="ldot teal"></span>Ephemeral, scoped credentials</li>
+        <li><span class="ldot teal-tint"></span>Target infrastructure</li>
+        <li><span class="ldot dash"></span>Recorded to audit log</li>
+      </ul>
+    </section>
+    <section class="dcard" id="d21">
+      <div class="dcard-head"><span class="dnum">21</span><h2>Disaster recovery sketch</h2></div>
+      <p class="dcap">etcd snapshots and CLM state back up along separate paths and recover in parallel — but CLM comes first operationally, since kube-applier's cache is just a disposable reconciliation of whatever CLM says should exist.</p>
+      <div class="dsvg-wrap">
+        <svg class="dg" viewBox="0 0 900 480" role="img" aria-label="Disaster recovery sketch: etcd snapshots ship to an isolated DR AWS account while CLM state backs up cross-region; kube-applier's DynamoDB state is not backed up separately because it is rebuilt directly from CLM; in a rebuild, etcd is restored, CLM is restored as the critical first step, kube-applier rebuilds its cache from CLM, and fleet reconciliation resumes">
+          <text x="450" y="30" class="lbl-b" font-size="12.5" text-anchor="middle">Steady state — backups</text>
+
+          <rect x="60" y="45" width="220" height="70" rx="8" class="box-teal"/>
+          <text x="170" y="70" class="lbl-white" font-size="11.5" text-anchor="middle">etcd (per HCP)</text>
+          <text x="170" y="87" class="lbl-white-sm" text-anchor="middle">hosted control plane's</text>
+          <text x="170" y="100" class="lbl-white-sm" text-anchor="middle">actual object data</text>
+
+          <rect x="340" y="45" width="220" height="70" rx="8" class="box-teal2"/>
+          <text x="450" y="70" class="lbl-white" font-size="11.5" text-anchor="middle">CLM (RC)</text>
+          <text x="450" y="87" class="lbl-white-sm" text-anchor="middle">RDS/Aurora — the region's</text>
+          <text x="450" y="100" class="lbl-white-sm" text-anchor="middle">declarative source of truth</text>
+
+          <rect x="620" y="45" width="220" height="70" rx="8" class="box-teal-tint"/>
+          <text x="730" y="70" class="lbl-teal" font-size="11.5" text-anchor="middle">kube-applier (DynamoDB)</text>
+          <text x="730" y="87" class="lbl-sm" text-anchor="middle">derived cache — not</text>
+          <text x="730" y="100" class="lbl-sm" text-anchor="middle">independently backed up</text>
+
+          <line x1="170" y1="115" x2="170" y2="150" class="ln" marker-end="url(#arrow)"/>
+          <line x1="450" y1="115" x2="450" y2="150" class="ln" marker-end="url(#arrow)"/>
+          <line x1="730" y1="115" x2="700" y2="150" class="ln-thin ln-dash" marker-end="url(#arrow-grey)"/>
+
+          <rect x="60" y="152" width="220" height="66" rx="8" class="box-amber-tint"/>
+          <text x="170" y="176" class="lbl-amber" font-size="11.5" text-anchor="middle">DR AWS account</text>
+          <text x="170" y="194" class="lbl-sm" text-anchor="middle">isolated blast radius from</text>
+          <text x="170" y="207" class="lbl-sm" text-anchor="middle">the primary region</text>
+
+          <rect x="340" y="152" width="220" height="66" rx="8" class="box-amber-tint"/>
+          <text x="450" y="176" class="lbl-amber" font-size="11.5" text-anchor="middle">Cross-region backup</text>
+          <text x="450" y="194" class="lbl-sm" text-anchor="middle">CLM is the fleet's SoT —</text>
+          <text x="450" y="207" class="lbl-sm" text-anchor="middle">its backup gets top priority</text>
+
+          <text x="605" y="182" class="lbl-sm" text-anchor="middle" font-size="10">rebuilt from CLM,</text>
+          <text x="605" y="195" class="lbl-sm" text-anchor="middle" font-size="10">not restored from a backup</text>
+
+          <line x1="450" y1="20" x2="450" y2="240" class="ln-thin ln-dash" opacity="0"/>
+          <text x="450" y="248" class="lbl-b" font-size="12.5" text-anchor="middle">Rebuild scenario — recovery order</text>
+
+          <line x1="170" y1="218" x2="170" y2="268" class="ln" marker-end="url(#arrow)"/>
+          <line x1="450" y1="218" x2="450" y2="268" class="ln" marker-end="url(#arrow)"/>
+
+          <rect x="60" y="270" width="220" height="66" rx="8" class="box"/>
+          <text x="170" y="294" class="lbl" font-size="11.5" text-anchor="middle">Restore etcd</text>
+          <text x="170" y="312" class="lbl-sm" text-anchor="middle">runs in parallel with CLM restore</text>
+
+          <rect x="340" y="270" width="220" height="66" rx="8" class="box-teal-tint2"/>
+          <text x="450" y="291" class="lbl-white" font-size="11.5" text-anchor="middle">Restore CLM</text>
+          <text x="450" y="309" class="lbl-white-sm" text-anchor="middle">critical path — MCs need this</text>
+          <text x="450" y="322" class="lbl-white-sm" text-anchor="middle">to know what should exist</text>
+
+          <line x1="560" y1="303" x2="618" y2="303" class="ln" marker-end="url(#arrow)"/>
+          <rect x="620" y="270" width="220" height="66" rx="8" class="box-teal-tint"/>
+          <text x="730" y="291" class="lbl-teal" font-size="11.5" text-anchor="middle">kube-applier rebuilds</text>
+          <text x="730" y="309" class="lbl-sm" text-anchor="middle">cache directly from CLM —</text>
+          <text x="730" y="322" class="lbl-sm" text-anchor="middle">no separate restore step</text>
+
+          <line x1="170" y1="336" x2="330" y2="392" class="ln"/>
+          <line x1="450" y1="336" x2="450" y2="392" class="ln"/>
+          <line x1="730" y1="336" x2="570" y2="392" class="ln" marker-end="url(#arrow)"/>
+          <line x1="330" y1="392" x2="450" y2="392" class="ln" marker-end="url(#arrow)"/>
+
+          <rect x="270" y="394" width="360" height="54" rx="9" class="box-teal"/>
+          <text x="450" y="416" class="lbl-white" font-size="12" text-anchor="middle">Fleet reconciliation resumes</text>
+          <text x="450" y="432" class="lbl-white-sm" text-anchor="middle">GitOps + kube-applier take it from here</text>
+        </svg>
+      </div>
+      <ul class="dlegend">
+        <li><span class="ldot teal"></span>Primary-region data</li>
+        <li><span class="ldot amber-tint"></span>Backup destination</li>
+        <li><span class="ldot teal-tint"></span>Rebuilt / derived, not restored</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<footer>
+  <div class="fnote">Companion to the text architecture guides — diagrams only. See <a href="rosa-hcp-architecture-guide.html">ROSA HCP guide</a> and <a href="hyperfleet-architecture-guide.html">HyperFleet guide</a> for full written detail.</div>
+</footer>
+
+</body>
+</html>
